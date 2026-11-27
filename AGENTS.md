@@ -33,6 +33,23 @@
 > al instante. Imagen `out/uImage-563`, **23.951.696 B**, MD5
 > `5f6a7e955f8215e09bdfb4eefc6a6fd1`, BUILD_RC=0. **Pendiente de placa.**
 >
+> **2026-11-27 — H52: consola de trabajo en la placa (fin de los ciclos a ciegas).**
+> El login muere a los ~12 s de pintar el prompt: `sysinit` ejecuta un script
+> por consola con timeout de 12 s, el RPC caduca y al morir `login` el tty se
+> queda sin lector (por eso teclear no hace eco). H52 no vuelve a pedir un
+> corte de corriente por prueba: arranca un **shell root en `/dev/ttyLTQ0` a
+> up=170**, cuando el login ya ha fallado, y añade `nreset`, que reinicia el
+> SoC escribiendo `RCU_RST_REQ` (0x16000010, bit 30) por `/dev/mem`.
+> `tools/live.py` se queda dueño de COM4, sirve TFTP, arranca la imagen y
+> ejecuta las líneas que se dejen en `logs/live.cmd`; así se prueba en vivo sin
+> cerrar el puerto (cerrarlo manda un break que mata la sesión).
+> Además se eliminan **todos** los `autorun.scr` del arranque: el autorun es
+> justo el script que sysinit manda ejecutar por la consola y el que hace
+> caducar el RPC; sin él `admin` conserva la contraseña de fábrica (vacía) y se
+> fija a mano en el primer login.
+> Imagen `out/uImage-563`, **23.954.856 B**, MD5
+> `221ce72699d2392525116e0f1a2f1b80`, BUILD_RC=0. **Pendiente de placa.**
+>
 > **ESTADO 12:35 — H12 ejecutada. CAUSA RAÍZ IDENTIFICADA: `loader` no puede
 > leer `/dev/mtdblock18`; H13 construida con el enlace, falta ciclo de corriente.**
 >
@@ -611,7 +628,11 @@ reloj: el SIGSEGV ya no aparece. Es un fallo distinto, del autorun.
 | 26/11 | H45 | consola **virgen**, `ROS_POST=0`, login esperando al prompt real (up≈140) | **FALLO**: `admin` + contraseña del autorun → `SCRIPT ERROR: interrupted`; sin nadie más en `ttyS0` | `logs/catch-h45.out` |
 | 26/11 | H46 | usuario **inexistente** `zzz` + comando ciego | **DECISIVO**: mismo `SCRIPT ERROR: interrupted`, nunca `Login failed, incorrect username` → **no es autenticación**; el ciego no responde | `logs/catch-h46.out` |
 | 26/11 | H47 | `br0`+`192.168.1.2`+`telnetd 23` **antes** de `sysinit` | **ARMADA** (23.950.632 B): pendiente de ciclo de corriente y de probar `telnet 192.168.1.2` | `logs/catch-h47.out` |
-| 27/11 | H48 | defconf neutralizado (4 scripts a 0 B) antes de `switch_root` | **ARMADA** (23.951.696 B, MD5 `5f6a7e95…`): pendiente de ciclo de corriente; se espera que desaparezca `SCRIPT ERROR: interrupted` | `logs/build-H48.log` |
+| 27/11 | H48 | defconf neutralizado (4 scripts a 0 B) antes de `switch_root` | **SIN ARREGLO**: el `interrupted` pasa a `std failure: timeout (13)`, justo tras `MikroTik Login:` y sin nadie tecleando → el RPC de script de `sysinit` caduca y deja el tty sin lector | `logs/build-H48.log`, `logs/try563_v2.log` |
+| 27/11 | H49 | espía de estado a up 75/85, sin `userseq.console` | **DIAGNÓSTICO**: viven `user`(335), `loader`, `sstore`, `log`, `net`, `www`, `sermgr`; están los 4 sockets y `/ram/history.console`; **no hay ningún `parser`** | `logs/catch-h49.out` |
+| 27/11 | H50 | espía con `stty -crtscts` + `parser` a mano a up 70 | **NO SIRVE**: el espía no llegó a escribir; el `parser` lanzado a mano no aparece en `ps` ni deja salida | `logs/try563_v2.log` (tanda 10:51) |
+| 27/11 | H51 | espía reescrito (`volcado()` con `stty`) + `parser` a up 85 | **NO EJECUTADA**: el cazador estaba apagado y no hubo ciclo de corriente | `logs/build-H51.log` |
+| 27/11 | H52 | shell root en el serie a up=170 + `nreset` por RCU (`/dev/mem`) + `tools/live.py` dueño único de COM4 + **autorun eliminado** | **ARMADA** (23.954.856 B, MD5 `221ce726…`): si el autorun era el script que caducaba, el login debe quedar vivo; si no, el shell permite seguir en vivo sin otro corte | `logs/build-H52.log` |
 
 > La fila H1 no es un fallo: es una prueba **no ejecutada**. No cambiar
 > "PENDIENTE" por "FUNCIONA" sin la consola y los `print`.

@@ -13,6 +13,11 @@ ROS_SHELL=0
 ROS_POST=0
 ROS_TTYSHELL=0
 ROS_LOGINWRAP=0
+# H52: shell de trabajo en el puerto serie + reinicio por software.
+# Arranca DESPUES de que RouterOS haya pintado su login (up 170), se queda
+# el tty y permite depurar login/parser en vivo y reiniciar por RCU sin
+# cortar la corriente. `ros.liveshell=0` en los bootargs lo desactiva.
+ROS_LIVESHELL=1
 # Let sysinit start the real sstore with its normal arguments. /dev/jiffies
 # is backed before switch_root, so its mmap has valid storage.
 ROS_STARTSTORE=0
@@ -32,6 +37,7 @@ case " $(cat /proc/cmdline 2>/dev/null) " in
 	*" ros.tickwatch=1 "*) ROS_TICKWATCH=1 ;;
 	*" ros.startuser=0 "*) ROS_STARTUSER=0 ;;
 	*" ros.autorun=min "*) ROS_AUTORUN=min ;;
+	*" ros.liveshell=0 "*) ROS_LIVESHELL=0 ;;
 esac
 
 mount -t proc     proc     /proc
@@ -264,6 +270,18 @@ AUTORUN
 		         $R/flash/pckg/branding/rw/autorun.scr; do
 			cp $R/flash/autorun.scr "$f" 2>/dev/null || true
 		done
+		# H52: sin scripts de arranque.  sysinit ejecuta el autorun por la
+		# sesion de consola con un timeout de 12 s; si el script hace E/S
+		# (`/user set`, `:delay`) el RPC caduca, imprime SCRIPT ERROR y deja
+		# el tty sin lector (por eso teclear no hace eco).  Sin autorun no
+		# hay nada que ejecutar; `admin` queda con la contrasena de fabrica
+		# (vacia) y se fija a mano en el primer login.
+		rm -f $R/flash/autorun.scr $R/flash/rw/autorun.scr \
+		      $R/flash/rw/store/autorun.scr \
+		      $R/ram/pckg/branding/rw/autorun.scr \
+		      $R/pckg/branding/rw/autorun.scr \
+		      $R/flash/pckg/branding/rw/autorun.scr 2>/dev/null || true
+		echo "  autorun: eliminado (H52: sin scripts de arranque)"
 		# postlog es el script de logging que sysinit busca en /flash;
 		# sin el, el motor de scripts da broken path.
 		: > $R/flash/postlog 2>/dev/null || true
@@ -880,6 +898,70 @@ WEBDIAG
 				chmod 755 $R/bin/webdiag 2>/dev/null || true
 				( cd $R && chroot $R /bin/busybox setsid /bin/busybox sh /bin/webdiag ) >/dev/null 2>&1 &
 				echo "  webdiag: IP 192.168.1.2 y diagnostico HTTP a 95 s, sin consola"
+			fi
+			# H52: consola de trabajo.  El login de RouterOS muere a los ~12 s
+			# de pintar el prompt (el RPC de sysinit caduca) y deja el tty sin
+			# nadie que lo lea: por eso teclear no hace eco.  Un shell root en
+			# /dev/ttyLTQ0 permite ver el estado real y probar parser/login sin
+			# reiniciar a ciegas.  `nreset` reinicia el SoC por RCU_RST_REQ
+			# (0x16000010, bit 30) via /dev/mem, sin cortar la corriente.
+			if [ "$ROS_LIVESHELL" = 1 ]; then
+				cat > $R/bin/nreset <<'NRESET'
+#!/bin/busybox sh
+# Reinicio del SoC por RCU_RST_REQ (0x16000010, bit 30).  Es el mismo bit
+# que pide syscon-reboot, pero por /dev/mem para no depender del restart
+# handler del kernel.  Todo en RAM: no toca la NAND.
+B=/bin/busybox
+V=$($B devmem 0x16000010 32 2>/dev/null)
+V=${V#0x}
+[ -n "$V" ] || { echo "nreset: no puedo leer RCU_RST_REQ"; exit 1; }
+N=$(( (0x$V | 0x40000000) & 0xffffffff ))
+echo "nreset: RCU_RST_REQ=0x$V -> $(printf '0x%08x' $N)"
+$B devmem 0x16000010 32 $(printf '0x%08x' $N)
+NRESET
+				chmod 755 $R/bin/nreset 2>/dev/null || true
+				cat > $R/bin/liveshell <<'LIVE'
+#!/bin/busybox sh
+B=/bin/busybox
+L=/dev/ttyLTQ0
+# Esperar a que RouterOS arranque y falle su login.  A esa altura no queda
+# ningun lector del tty (login murio por el timeout de sysinit).
+$B sleep 170
+for p in $($B pidof login) $($B pidof mepty) $($B pidof parser); do
+    kill -9 "$p" 2>/dev/null
+done
+$B sleep 1
+$B stty -F $L -crtscts -ixon -ixoff 2>/dev/null
+{
+  echo
+  echo "=========================================================="
+  echo " H52: shell root en el serie (RouterOS sigue corriendo)"
+  echo " up=$($B cat /proc/uptime | $B cut -d' ' -f1)"
+  echo " nreset -> reinicia por RCU, sin cortar la corriente"
+  echo "=========================================================="
+  echo "--- procesos ---"; $B ps
+  echo "--- /ram ---"; $B ls -l /ram
+  echo "--- consola (unix) ---"; $B grep -E "conssock|novasock|xcon" /proc/net/unix
+  echo "--- /dev consola ---"; $B ls -l /dev/xcon* /dev/ptmx /dev/ttyLTQ0 /dev/ttyS0 2>&1
+  echo "--- misc ---"; $B cat /proc/misc
+  echo "--- logs ---"
+  for f in /flash/rw/parser.out /flash/rw/user.log /flash/rw/login.log; do
+      [ -s "$f" ] && { echo "== $f =="; $B tail -n 30 "$f"; }
+  done
+  echo "--- fin del volcado; escribe un comando ---"
+} > $L 2>&1
+# Si sysinit relanza login/mepty, se quedarian el tty y partirian las
+# pulsaciones con el shell.  Se matan mientras viva este shell; parser no
+# se toca para poder probarlo a mano.
+( while :; do
+    for p in $($B pidof login) $($B pidof mepty); do kill -9 "$p" 2>/dev/null; done
+    $B sleep 3
+  done ) >/dev/null 2>&1 &
+exec $B cttyhack $B sh -i <$L >$L 2>&1
+LIVE
+				chmod 755 $R/bin/liveshell 2>/dev/null || true
+				( chroot $R /bin/busybox setsid /bin/busybox sh /bin/liveshell ) >/dev/null 2>&1 &
+				echo "  H52: shell root en el serie a up=170 (nreset por RCU incluido)"
 			fi
 			# El reloj es sospechoso: sleep() vuelve al instante. Se mide antes
 			# de arrancar sysinit: si el temporizador esta roto, los timeouts
