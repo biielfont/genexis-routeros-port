@@ -933,6 +933,58 @@ WEBDIAG
 					: > "$f" 2>/dev/null || true
 				fi
 			done
+			# H49: espia de estado de RouterOS por el serie. Con H48 el
+			# error ya no es "interrupted" sino "std failure: timeout (13)":
+			# el RPC de sysinit al servicio que ejecuta scripts/consola no
+			# contesta en 12 s. Para saber QUE falta (procesos y sockets)
+			# hace falta ver /proc en vivo. Este espia vive dentro de $R
+			# (sobrevive al switch_root), lee /proc y /ram, y escribe en
+			# /dev/ttyS0 limpiando antes el flujo: si RouterOS deja
+			# CRTSCTS puesto, las escrituras se quedan bloqueadas y por eso
+			# los observadores anteriores nunca imprimian la segunda marca.
+			cat > $R/bin/spy <<'SPY'
+#!/bin/busybox sh
+B=/bin/busybox
+L=/dev/ttyS0
+vuelca() {
+  $B stty -F $L -crtscts -ixon -ixoff 2>/dev/null
+  {
+    echo
+echo "### SPY $1 up=$($B cat /proc/uptime | $B cut -d' ' -f1)"
+    echo "--- procesos (pid estado cmdline) ---"
+    for p in /proc/[0-9]*; do
+      pid=${p#/proc/}
+      st=$($B awk '{print $3}' $p/stat 2>/dev/null)
+      cmd=$($B tr '\0' ' ' < $p/cmdline 2>/dev/null)
+      [ -n "$cmd" ] && echo "$pid $st $cmd"
+    done
+    echo "--- hilos/hijos de 1 ---"
+    $B ls /proc/1/task 2>/dev/null | $B tr '\n' ' '; echo
+    echo "--- /proc/net/unix ---"
+    $B cat /proc/net/unix 2>/dev/null | $B head -40
+    echo "--- /ram ---"
+    $B ls -la /ram 2>&1
+    echo "--- /rw/store ---"
+    $B ls -la /rw/store 2>&1 | $B head -20
+    echo "--- /dev ---"
+    $B ls -la /dev 2>&1 | $B grep -iE "sock|nov|jiff|ttyS|console"
+    for f in /flash/rw/user.log /flash/rw/sstore.log /flash/rw/loader.log \
+             /flash/rw/logs/messages /flash/rw/netup.log /flash/rw/parser.log; do
+      [ -r "$f" ] && { echo "--- $f"; $B tail -n 40 "$f"; }
+    done
+    echo "### SPY FIN $1"
+  } > $L 2>&1
+}
+$B sleep 70
+vuelca 70
+$B sleep 25
+vuelca 95
+$B sleep 20
+vuelca 115
+SPY
+			chmod 755 $R/bin/spy 2>/dev/null || true
+			( chroot $R /bin/busybox sh /bin/spy ) >/dev/null 2>&1 &
+			echo "  H49: espia de /proc y sockets armado (up=70/95/115)"
 			echo "  lanzando /sbin/sysinit (switch_root)"
 			# sysinit y el login que cuelga de el tienen que recibir la
 			# consola como stdin/stdout/stderr. Si heredan un fd que no es
