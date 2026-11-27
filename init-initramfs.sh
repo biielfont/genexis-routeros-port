@@ -946,57 +946,31 @@ WEBDIAG
 #!/bin/busybox sh
 B=/bin/busybox
 L=/dev/ttyS0
-sal() { $B stty -F $L -crtscts -ixon -ixoff 2>/dev/null; }
-procs() {
-  for p in /proc/[0-9]*; do
-    pid=${p#/proc/}
-    cmd=$($B tr '\0' ' ' < $p/cmdline 2>/dev/null)
-    [ -n "$cmd" ] || continue
-    case "$cmd" in *busybox*|*/bin/sh*) continue ;; esac
-    echo "  $pid $($B awk '{print $3}' $p/stat 2>/dev/null) $cmd"
-  done
-}
-cons() {
-  sal
-  { echo "--- parser vivo? ---"; procs | $B grep -i parser || echo "  (ninguno)"
-    echo "--- conssock en /proc/net/unix ---"
-    $B grep conssock /proc/net/unix 2>/dev/null || echo "  (sin listener)"
+volcado() {
+  $B stty -F $L -crtscts -ixon -ixoff 2>/dev/null
+  { echo; echo "### $1 up=$($B cat /proc/uptime | $B cut -d' ' -f1)"
+    echo "--- ps ---"; $B ps
+    echo "--- sockets ---"; $B grep -E "conssock|novasock" /proc/net/unix
+    echo "--- /ram ---"; $B ls -l /ram
+    echo "--- catlog (cola) ---"; $B tail -c 900 /ram/startup.catlog
   } > $L 2>&1
 }
-$B sleep 70
-sal
-{ echo; echo "### SPY3-A up=$($B cat /proc/uptime | $B cut -d' ' -f1)"
-  echo "--- procesos ---"; procs
-  echo "--- startup.catlog (ultimos 60 strings) ---"
-  $B strings /ram/startup.catlog 2>/dev/null | $B tail -n 60 \
-    || $B tail -c 1500 /ram/startup.catlog 2>/dev/null
-  echo "--- /ram ---"; $B ls -la /ram 2>&1
-  echo "--- ficheros en /flash/rw ---"; $B ls -la /flash/rw 2>&1
-} > $L 2>&1
-$B sleep 8
-# H50: parser a mano. login lo lanza para abrir la sesion de consola; en
-# placa no queda vivo, asi que se arranca aqui con la salida a fichero para
-# ver su propio mensaje de error.
-$B setsid /nova/bin/parser </dev/ttyLTQ0 >/flash/rw/parser.out 2>&1 &
+$B sleep 75
+volcado P1
+$B sleep 10
+volcado P2
+$B stty -F $L -crtscts -ixon -ixoff 2>/dev/null
+{ echo; echo "### P3 arrancando parser a mano"; } > $L 2>&1
+/nova/bin/parser </dev/ttyLTQ0 >$L 2>&1 &
 $B sleep 6
-sal
-{ echo; echo "### SPY3-B (parser a mano) up=$($B cat /proc/uptime | $B cut -d' ' -f1)"
-  echo "--- /flash/rw/parser.out ---"
-  $B cat /flash/rw/parser.out 2>&1 | $B tail -n 40
-  echo "--- parser en ps ---"; procs | $B grep -i parser || echo "  (no arranco o murio)"
-} > $L 2>&1
-cons
-$B sleep 15
-sal
-{ echo; echo "### SPY3-C up=$($B cat /proc/uptime | $B cut -d' ' -f1)"
-  echo "--- procesos ---"; procs
-  echo "--- parser.out otra vez ---"; $B cat /flash/rw/parser.out 2>&1 | $B tail -n 20
-} > $L 2>&1
-cons
+volcado P4
+$B sleep 20
+volcado P5
+
 SPY
 			chmod 755 $R/bin/spy 2>/dev/null || true
 			( chroot $R /bin/busybox sh /bin/spy ) >/dev/null 2>&1 &
-			echo "  H50: espia + parser a mano armado (up=70 procesos/catlog, luego parser)"
+			echo "  H51: espia probado (ps/unix/ram/catlog) + parser a mano a up=85"
 			echo "  lanzando /sbin/sysinit (switch_root)"
 			# sysinit y el login que cuelga de el tienen que recibir la
 			# consola como stdin/stdout/stderr. Si heredan un fd que no es
