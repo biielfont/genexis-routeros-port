@@ -17,7 +17,10 @@ ROS_LOGINWRAP=0
 # Arranca DESPUES de que RouterOS haya pintado su login (up 170), se queda
 # el tty y permite depurar login/parser en vivo y reiniciar por RCU sin
 # cortar la corriente. `ros.liveshell=0` en los bootargs lo desactiva.
-ROS_LIVESHELL=1
+# only = shell ANTES de sysinit (el tty aun es del init, nadie lo ha tocado)
+# 1    = shell DESPUES de que RouterOS falle el login (up 170)
+# 0    = sin shell
+ROS_LIVESHELL=only
 # Let sysinit start the real sstore with its normal arguments. /dev/jiffies
 # is backed before switch_root, so its mmap has valid storage.
 ROS_STARTSTORE=0
@@ -910,7 +913,7 @@ WEBDIAG
 			# /dev/ttyLTQ0 permite ver el estado real y probar parser/login sin
 			# reiniciar a ciegas.  `nreset` reinicia el SoC por RCU_RST_REQ
 			# (0x16000010, bit 30) via /dev/mem, sin cortar la corriente.
-			if [ "$ROS_LIVESHELL" = 1 ]; then
+			if [ "$ROS_LIVESHELL" != 0 ]; then
 				cat > $R/bin/nreset <<'NRESET'
 #!/bin/busybox sh
 # Reinicio del SoC por RCU_RST_REQ (0x16000010, bit 30).  Es el mismo bit
@@ -927,15 +930,10 @@ NRESET
 				chmod 755 $R/bin/nreset 2>/dev/null || true
 				cp /bin/ttyset $R/bin/ttyset 2>/dev/null || true
 				chmod 755 $R/bin/ttyset 2>/dev/null || true
-				cat > $R/bin/liveshell <<'LIVE'
+				# Red de ultimo recurso + telnet + beacon, comun a los dos modos.
+				cat > $R/bin/netdiag <<'NETDIAG'
 #!/bin/busybox sh
 B=/bin/busybox
-L=/dev/ttyLTQ0
-# Esperar a que RouterOS arranque y falle su login.  A esa altura no queda
-# ningun lector del tty (login murio por el timeout de sysinit).
-$B sleep 170
-# Red de ultimo recurso: si el serie no responde, se entra por telnet.
-# Se reafirma la IP cada 10 s porque RouterOS puede quitarla.
 (
   while :; do
     $B ifconfig cbm0 up 2>/dev/null
@@ -955,13 +953,22 @@ $B sleep 170
     $B telnetd -l /bin/sh -p 2323 >>/flash/rw/telnetd.log 2>&1
     $B sleep 5
   done ) >/dev/null 2>&1 &
-# Beacon UDP al PC: si el serie y el telnet no llegan, esto dice si la red
-# funciona y con que interfaces.  live.py escucha en el 9999.
 ( while :; do
     { echo "ED500 up=$($B cat /proc/uptime)"; $B ifconfig -a; } \
       | $B nc -u -w1 192.168.1.161 9999 2>/dev/null
     $B sleep 15
   done ) >/dev/null 2>&1 &
+wait
+NETDIAG
+				chmod 755 $R/bin/netdiag 2>/dev/null || true
+				cat > $R/bin/liveshell <<'LIVE'
+#!/bin/busybox sh
+B=/bin/busybox
+L=/dev/ttyLTQ0
+# Esperar a que RouterOS arranque y falle su login.  A esa altura no queda
+# ningun lector del tty (login murio por el timeout de sysinit).
+$B sleep 170
+$B setsid $B sh /bin/netdiag >/dev/null 2>&1 &
 # tty en raw sin flow control y sin TCSADRAIN: busybox stty se queda
 # esperando a que drene una salida bloqueada y el shell nunca arranca.
 $B ttyset $L 2>/dev/null
@@ -978,8 +985,19 @@ done
 exec $B sh -i <$L >$L 2>&1
 LIVE
 				chmod 755 $R/bin/liveshell 2>/dev/null || true
-				( chroot $R /bin/busybox setsid /bin/busybox sh /bin/liveshell ) >/dev/null 2>&1 &
-				echo "  H52: shell root en el serie a up=170 (nreset por RCU incluido)"
+				if [ "$ROS_LIVESHELL" = only ]; then
+					chroot $R /bin/busybox setsid /bin/busybox sh /bin/netdiag >/dev/null 2>&1 &
+					# Shell ANTES de sysinit: el tty es todavia del init y nadie
+					# lo ha reconfigurado.  Al salir, el init sigue con sysinit.
+					echo
+					echo "=== H54: shell previo a sysinit (el tty es del init) ==="
+					echo "=== nreset = reinicia por RCU; exit = seguir con sysinit ==="
+					chroot $R /bin/busybox sh -i </dev/console >/dev/console 2>&1
+					echo "  H54: shell terminado, sigue el arranque normal"
+				else
+					( chroot $R /bin/busybox setsid /bin/busybox sh /bin/liveshell ) >/dev/null 2>&1 &
+					echo "  H52: shell root en el serie a up=170 (nreset por RCU incluido)"
+				fi
 			fi
 			# El reloj es sospechoso: sleep() vuelve al instante. Se mide antes
 			# de arrancar sysinit: si el temporizador esta roto, los timeouts

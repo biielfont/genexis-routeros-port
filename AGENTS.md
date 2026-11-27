@@ -60,7 +60,16 @@
 > (`TCSANOW` + `TCFLSH`, sin drenar), crea `/dev/ptmx`, y añade telnet en 2323 y
 > beacon UDP al 9999 como vías alternativas. Imagen `out/uImage-563`,
 > **24.321.696 B**, MD5 `34b50ec7834a92ead699079b5e6d17be`, BUILD_RC=0.
-> **Pendiente de placa.**
+>
+> **H53 arrancada (13:39) — el shell tampoco escribe.** Sin autorun el login
+> llega a `MikroTik Login:` y ahí se queda, pero en cuanto `ttyset` toca el
+> termios la salida del serie no vuelve a emitir ni un byte (mandar `Ctrl-Q`
+> no la reanuda). Ni telnet ni beacon UDP: RouterOS se queda los puertos.
+> **H54 arranca el shell ANTES de `sysinit`** (`ROS_LIVESHELL=only`), cuando el
+> tty es todavía del init y nadie lo ha reconfigurado: así el shell está
+> garantizado. Desde él se prueba `parser` y se reinicia con `nreset`.
+> Imagen `out/uImage-563`, **24.322.080 B**, MD5
+> `ba0ca28ed06f8b9ec985ec5a04a4528f`, BUILD_RC=0. **Pendiente de placa.**
 >
 > **ESTADO 12:35 — H12 ejecutada. CAUSA RAÍZ IDENTIFICADA: `loader` no puede
 > leer `/dev/mtdblock18`; H13 construida con el enlace, falta ciclo de corriente.**
@@ -645,7 +654,8 @@ reloj: el SIGSEGV ya no aparece. Es un fallo distinto, del autorun.
 | 27/11 | H50 | espía con `stty -crtscts` + `parser` a mano a up 70 | **NO SIRVE**: el espía no llegó a escribir; el `parser` lanzado a mano no aparece en `ps` ni deja salida | `logs/try563_v2.log` (tanda 10:51) |
 | 27/11 | H51 | espía reescrito (`volcado()` con `stty`) + `parser` a up 85 | **NO EJECUTADA**: el cazador estaba apagado y no hubo ciclo de corriente | `logs/build-H51.log` |
 | 27/11 | H52 | shell root en el serie a up=170 + `nreset` por RCU (`/dev/mem`) + `tools/live.py` dueño único de COM4 + **autorun eliminado** | **PARCIAL**: el autorun era el timeout; el login pide `Password:` y acepta la vacía, pero el script de sesión caduca después por falta de `parser`. El shell no escribió (`stty` con `TCSADRAIN`) | `logs/live.log` |
-| 27/11 | H53 | `ttyset` (TCSANOW+TCFLSH) en vez de `stty`, `/dev/ptmx`, telnet 2323, beacon UDP 9999 | **ARMADA** (24.321.696 B, MD5 `34b50ec7…`): tres vías de entrada (serie, telnet, UDP) para seguir sin cortes de corriente | `logs/build-H53.log` |
+| 27/11 | H53 | `ttyset` (TCSANOW+TCFLSH) en vez de `stty`, `/dev/ptmx`, telnet 2323, beacon UDP 9999 | **NO SIRVE**: tras `ttyset` la salida del serie no emite nada; `Ctrl-Q` no la reanuda. Telnet y UDP tampoco llegan (RouterOS se queda los puertos) | `logs/live.log` |
+| 27/11 | H54 | shell **antes** de `sysinit` (`ROS_LIVESHELL=only`) + `netdiag` | **ARMADA** (24.322.080 B, MD5 `ba0ca28e…`): consola garantizada para probar `parser` y reiniciar con `nreset` | `logs/build-H54.log` |
 
 > La fila H1 no es un fallo: es una prueba **no ejecutada**. No cambiar
 > "PENDIENTE" por "FUNCIONA" sin la consola y los `print`.
