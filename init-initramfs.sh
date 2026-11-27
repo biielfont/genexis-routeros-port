@@ -402,6 +402,11 @@ AUTORUN
 		for n in 0 1 2 3; do
 			[ -e $R/dev/ttyS$n ] || ln -sf ttyLTQ0 $R/dev/ttyS$n 2>/dev/null
 		done
+		# /dev/ptmx: la sesion de consola de RouterOS (login/parser/mepty) y
+		# telnetd necesitan un pty.  devtmpfs deberia crearlo, pero si falta
+		# la sesion no arranca y el RPC de sysinit caduca a los 12 s.
+		[ -e $R/dev/ptmx ] || mknod $R/dev/ptmx c 5 2 2>/dev/null || true
+		chmod 666 $R/dev/ptmx 2>/dev/null || true
 		# Los modulos de red los carga sysinit en su orden. No se hace
 		# insmod aqui: packet_hook.ko engancha el datapath y, si se carga
 		# antes de que RouterOS este listo, puede dejar sin red al propio
@@ -920,6 +925,8 @@ echo "nreset: RCU_RST_REQ=0x$V -> $(printf '0x%08x' $N)"
 $B devmem 0x16000010 32 $(printf '0x%08x' $N)
 NRESET
 				chmod 755 $R/bin/nreset 2>/dev/null || true
+				cp /bin/ttyset $R/bin/ttyset 2>/dev/null || true
+				chmod 755 $R/bin/ttyset 2>/dev/null || true
 				cat > $R/bin/liveshell <<'LIVE'
 #!/bin/busybox sh
 B=/bin/busybox
@@ -927,29 +934,40 @@ L=/dev/ttyLTQ0
 # Esperar a que RouterOS arranque y falle su login.  A esa altura no queda
 # ningun lector del tty (login murio por el timeout de sysinit).
 $B sleep 170
-for p in $($B pidof login) $($B pidof mepty) $($B pidof parser); do
+# Red de ultimo recurso: si el serie no responde, se entra por telnet.
+# Se reafirma la IP cada 10 s porque RouterOS puede quitarla.
+(
+  while :; do
+    $B ifconfig cbm0 up 2>/dev/null
+    for n in lan1 lan2 lan3 lan4 ether1 ether2 ether3 ether4; do
+        [ -d /sys/class/net/$n ] || continue
+        $B ifconfig $n up 2>/dev/null
+        $B ifconfig $n 0.0.0.0 2>/dev/null
+    done
+    for n in lan4 ether4; do
+        [ -d /sys/class/net/$n ] || continue
+        $B ifconfig $n 192.168.1.2 netmask 255.255.255.0 up 2>/dev/null
+    done
+    $B sleep 10
+  done
+) >/dev/null 2>&1 &
+( while :; do
+    $B telnetd -l /bin/sh -p 2323 >>/flash/rw/telnetd.log 2>&1
+    $B sleep 5
+  done ) >/dev/null 2>&1 &
+# Beacon UDP al PC: si el serie y el telnet no llegan, esto dice si la red
+# funciona y con que interfaces.  live.py escucha en el 9999.
+( while :; do
+    { echo "ED500 up=$($B cat /proc/uptime)"; $B ifconfig -a; } \
+      | $B nc -u -w1 192.168.1.161 9999 2>/dev/null
+    $B sleep 15
+  done ) >/dev/null 2>&1 &
+# tty en raw sin flow control y sin TCSADRAIN: busybox stty se queda
+# esperando a que drene una salida bloqueada y el shell nunca arranca.
+$B ttyset $L 2>/dev/null
+for p in $($B pidof login) $($B pidof mepty); do
     kill -9 "$p" 2>/dev/null
 done
-$B sleep 1
-$B stty -F $L -crtscts -ixon -ixoff 2>/dev/null
-{
-  echo
-  echo "=========================================================="
-  echo " H52: shell root en el serie (RouterOS sigue corriendo)"
-  echo " up=$($B cat /proc/uptime | $B cut -d' ' -f1)"
-  echo " nreset -> reinicia por RCU, sin cortar la corriente"
-  echo "=========================================================="
-  echo "--- procesos ---"; $B ps
-  echo "--- /ram ---"; $B ls -l /ram
-  echo "--- consola (unix) ---"; $B grep -E "conssock|novasock|xcon" /proc/net/unix
-  echo "--- /dev consola ---"; $B ls -l /dev/xcon* /dev/ptmx /dev/ttyLTQ0 /dev/ttyS0 2>&1
-  echo "--- misc ---"; $B cat /proc/misc
-  echo "--- logs ---"
-  for f in /flash/rw/parser.out /flash/rw/user.log /flash/rw/login.log; do
-      [ -s "$f" ] && { echo "== $f =="; $B tail -n 30 "$f"; }
-  done
-  echo "--- fin del volcado; escribe un comando ---"
-} > $L 2>&1
 # Si sysinit relanza login/mepty, se quedarian el tty y partirian las
 # pulsaciones con el shell.  Se matan mientras viva este shell; parser no
 # se toca para poder probarlo a mano.
@@ -957,7 +975,7 @@ $B stty -F $L -crtscts -ixon -ixoff 2>/dev/null
     for p in $($B pidof login) $($B pidof mepty); do kill -9 "$p" 2>/dev/null; done
     $B sleep 3
   done ) >/dev/null 2>&1 &
-exec $B cttyhack $B sh -i <$L >$L 2>&1
+exec $B sh -i <$L >$L 2>&1
 LIVE
 				chmod 755 $R/bin/liveshell 2>/dev/null || true
 				( chroot $R /bin/busybox setsid /bin/busybox sh /bin/liveshell ) >/dev/null 2>&1 &

@@ -48,7 +48,19 @@
 > caducar el RPC; sin él `admin` conserva la contraseña de fábrica (vacía) y se
 > fija a mano en el primer login.
 > Imagen `out/uImage-563`, **23.954.856 B**, MD5
-> `221ce72699d2392525116e0f1a2f1b80`, BUILD_RC=0. **Pendiente de placa.**
+> `221ce72699d2392525116e0f1a2f1b80`, BUILD_RC=0.
+>
+> **H52 arrancada (13:26) — el autorun era el timeout, pero falta `parser`.**
+> Sin autorun el login **ya no muere en el arranque**: pide `Password:` y
+> acepta la contraseña vacía. El `SCRIPT ERROR: std failure: timeout (13)` sale
+> **después de autenticar**, cuando sysinit manda ejecutar el script de sesión
+> (`/ram/userseq.console`) y no hay `parser` que lo atienda. El shell de H52 no
+> llegó a escribir: `stty` de busybox usa `TCSADRAIN` y se queda esperando a que
+> drene una salida bloqueada. **H53** lo sustituye por `tools/ttyset.c`
+> (`TCSANOW` + `TCFLSH`, sin drenar), crea `/dev/ptmx`, y añade telnet en 2323 y
+> beacon UDP al 9999 como vías alternativas. Imagen `out/uImage-563`,
+> **24.321.696 B**, MD5 `34b50ec7834a92ead699079b5e6d17be`, BUILD_RC=0.
+> **Pendiente de placa.**
 >
 > **ESTADO 12:35 — H12 ejecutada. CAUSA RAÍZ IDENTIFICADA: `loader` no puede
 > leer `/dev/mtdblock18`; H13 construida con el enlace, falta ciclo de corriente.**
@@ -632,7 +644,8 @@ reloj: el SIGSEGV ya no aparece. Es un fallo distinto, del autorun.
 | 27/11 | H49 | espía de estado a up 75/85, sin `userseq.console` | **DIAGNÓSTICO**: viven `user`(335), `loader`, `sstore`, `log`, `net`, `www`, `sermgr`; están los 4 sockets y `/ram/history.console`; **no hay ningún `parser`** | `logs/catch-h49.out` |
 | 27/11 | H50 | espía con `stty -crtscts` + `parser` a mano a up 70 | **NO SIRVE**: el espía no llegó a escribir; el `parser` lanzado a mano no aparece en `ps` ni deja salida | `logs/try563_v2.log` (tanda 10:51) |
 | 27/11 | H51 | espía reescrito (`volcado()` con `stty`) + `parser` a up 85 | **NO EJECUTADA**: el cazador estaba apagado y no hubo ciclo de corriente | `logs/build-H51.log` |
-| 27/11 | H52 | shell root en el serie a up=170 + `nreset` por RCU (`/dev/mem`) + `tools/live.py` dueño único de COM4 + **autorun eliminado** | **ARMADA** (23.954.856 B, MD5 `221ce726…`): si el autorun era el script que caducaba, el login debe quedar vivo; si no, el shell permite seguir en vivo sin otro corte | `logs/build-H52.log` |
+| 27/11 | H52 | shell root en el serie a up=170 + `nreset` por RCU (`/dev/mem`) + `tools/live.py` dueño único de COM4 + **autorun eliminado** | **PARCIAL**: el autorun era el timeout; el login pide `Password:` y acepta la vacía, pero el script de sesión caduca después por falta de `parser`. El shell no escribió (`stty` con `TCSADRAIN`) | `logs/live.log` |
+| 27/11 | H53 | `ttyset` (TCSANOW+TCFLSH) en vez de `stty`, `/dev/ptmx`, telnet 2323, beacon UDP 9999 | **ARMADA** (24.321.696 B, MD5 `34b50ec7…`): tres vías de entrada (serie, telnet, UDP) para seguir sin cortes de corriente | `logs/build-H53.log` |
 
 > La fila H1 no es un fallo: es una prueba **no ejecutada**. No cambiar
 > "PENDIENTE" por "FUNCIONA" sin la consola y los `print`.

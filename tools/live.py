@@ -23,6 +23,7 @@ import argparse
 import os
 import socket
 import sys
+import threading
 import time
 
 # tftplib vive en la raiz del repo; este script se lanza desde tools/.
@@ -152,6 +153,22 @@ def main():
             print("[!] no he visto U-Boot en 10 min; sigo en consola",
                   flush=True)
 
+    # Beacon UDP de la placa (liveshell): da senal de vida aunque el serie
+    # y el telnet no lleguen.
+    def udp():
+        try:
+            u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            u.bind(("0.0.0.0", 9999))
+        except OSError as exc:
+            print(f"[udp] no puedo escuchar en 9999: {exc}", flush=True)
+            return
+        with open(LOG, "ab") as f:
+            while True:
+                d, a = u.recvfrom(65535)
+                f.write(f"\n### UDP {a[0]}:{a[1]} ###\n".encode() + d + b"\n")
+                f.flush()
+
+    threading.Thread(target=udp, daemon=True).start()
     print(f"[vivo] consola abierta; ordenes en {CMD}", flush=True)
     while time.time() < fin:
         v.leer(0.2)

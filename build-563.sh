@@ -70,6 +70,9 @@ ${CROSS}gcc -static -O2 -o /opt/ros-port/initramfs/bin/tickfile "$AQUI/tools/tic
 # mide si el kernel duerme de verdad (sleep/usleep/nanosleep vs uptime)
 ${CROSS}gcc -static -O2 -o /opt/ros-port/initramfs/bin/timediag "$AQUI/tools/timediag.c" \
   || { echo "timediag FALLO"; exit 1; }
+# deja el tty en raw sin flow control y sin esperar a que drene la cola
+${CROSS}gcc -static -O2 -o /opt/ros-port/initramfs/bin/ttyset "$AQUI/tools/ttyset.c" \
+  || { echo "ttyset FALLO"; exit 1; }
 # libumsg::getJiffies() suma 30000 = 300*100: RouterOS espera 100 Hz
 # aunque el kernel vaya a 250. Si tickfile vuelve a 250, el login caduca
 # antes de autenticar y el proceso muere con SIGSEGV.
