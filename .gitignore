@@ -14,6 +14,12 @@ uImage-*
 logs/
 *.log
 
+# --- Artefactos de captura y trabajo (grandes o binarios) ---
+*.etl
+*.pcapng
+.tmp-init-*
+tools/*.exe
+
 # --- Artefactos de Python y del sistema ---
 __pycache__/
 *.pyc

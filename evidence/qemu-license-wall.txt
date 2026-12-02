@@ -1,0 +1,40 @@
+# QEMU Malta + RouterOS 7.17: muro de licencia (2026-12-02)
+
+## Kernel Malta construido (UP, paginas 4K, sin modversions)
+Linux version 5.6.3 (root@DESKTOP-MCHN2VK) (gcc version 13.3.0 (Buildroot 2021.11-12449-g1bef613319)) #7 Wed Dec 2 14:16:55 CET 2026
+
+## vermagic del kernel
+5.6.3 mod_unload 
+
+## vermagic de flash.ko (RouterOS)
+  [    1d]  vermagic=5.6.3 mod_unload MIPS32_R2 32BIT 
+
+## Simbolos que flash.ko necesita y no existen ni en el kernel ni en ningun modulo
+=== faltan (ni kernel ni modulos) ===
+is_music_lite
+lzorle1x_1_compress
+mips_machgroup
+rb400_spiflash_read_verify
+rb400_spi_get
+rb400_spi_sync
+=== total UND: 51 ===
+
+## Carga de flash.ko desde el init (el formato ya se acepta)
+  flash.ko: insmod: can't insert '/lib/modules/5.6.3/misc/flash.ko': unknown symbol in module or invalid parameter
+
+## sysinit: muere por licencia antes de arrancar www
+Starting services...
+insmod: /lib/modules/5.6.3/misc/lcd.ko failed: 2 No such file or directory
+insmod: /lib/modules/5.6.3/drivers/net/packet_hook.ko failed: 2 No such file or directory
+Demo license expired!
+Please reinstall the router.
+
+## HTTP al puerto reenviado (hostfwd 18080 -> 192.168.1.2:80)
+curl -sS -m 6 http://127.0.0.1:18080/  =>  codigo=000, 0 bytes, timeout
+
+## Conclusion
+RouterOS valida la licencia contra la identidad RouterBoot leida por flash.ko,
+que depende del driver SPI rb400_spi_* y de is_music_lite/mips_machgroup del
+kernel parcheado de MikroTik. Un kernel Malta vanilla no los tiene: sin
+flash.ko no hay /dev/flash, sysinit sale con 'Demo license expired!' y no
+arranca /nova/bin/www, asi que no hay puerto HTTP que abrir.

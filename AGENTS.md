@@ -825,3 +825,19 @@ dos ficheros contienen la contraseña en claro; se destrackearon en el commit de
   autenticación**), lo descartado (temporizadores, `userseq.console` vacío,
   autorun, contraseña, `postdiag` como asesino de la sesión), y lo añadido
   (H47 con red y telnetd antes de `sysinit` para depurar en vivo).
+- **2026-12-02:** captura pasiva de la NIC (108 s, `netsh trace` +
+  `etl2pcapng`, 17.015 tramas) para no depender de pings a IPs supuestas.
+  Resultado: 0 MNDP, 0 tramas de 192.168.1.1/1.2/88.1/88.161 y 0 OUIs
+  MikroTik; el puerto cuelga de un switch HP 1920-48G
+  (`GigabitEthernet1/0/48`). La placa no existe en la red. Evidencia en
+  `evidence/` (`eth-passive.pcap` + resumen). El cazador sigue armado en
+  COM4; el bloqueo es físico (alimentación o cable de consola).
+- **2026-12-02 (QEMU Malta):** intento de WebFig sin la ED500: kernel Malta
+  5.6.3 reconstruido (UP, paginas 4 KB, sin modversions) + initramfs H74 con
+  `ROS_FLASHKO=1` y `mtdram.ko`. `flash.ko` ya acepta el formato (vermagic
+  `5.6.3 mod_unload MIPS32_R2 32BIT`), pero pide simbolos del kernel
+  parcheado de MikroTik (`rb400_spi_get/sync/read_verify`, `is_music_lite`,
+  `mips_machgroup`) que un kernel vanilla no exporta ni estan en ningun otro
+  modulo. Sin `/dev/flash`, `sysinit` muere con `Demo license expired!` y no
+  arranca `/nova/bin/www`; `curl` al hostfwd 18080 devuelve codigo 000.
+  Detalle en `evidence/qemu-license-wall.txt`.
