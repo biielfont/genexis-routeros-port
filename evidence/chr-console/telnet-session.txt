@@ -1,0 +1,65 @@
+Login: admin
+Password: 
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  MMM      MMM       KKK                          TTTTTTTTTTT      KKK
+  MMMM    MMMM       KKK                          TTTTTTTTTTT      KKK
+  MMM MMMM MMM  III  KKK  KKK  RRRRRR     OOOOOO      TTT     III  KKK  KKK
+  MMM  MM  MMM  III  KKKKK     RRR  RRR  OOO  OOO     TTT     III  KKKKK
+  MMM      MMM  III  KKK KKK   RRRRRR    OOO  OOO     TTT     III  KKK KKK
+  MMM      MMM  III  KKK  KKK  RRR  RRR   OOOOOO      TTT     III  KKK  KKK
+
+  MikroTik RouterOS 7.17 (c) 1999-2025       https://www.mikrotik.com/
+
+
+Press F1 for help
+
+[admin@MikroTik] >                                                             [admin@MikroTik] > /system/resource/print[admin@MikroTik] > /system/resource/print
+                   uptime: 1m27s                                  
+                  version: 7.17 (stable)                          
+               build-time: 2025-01-16 08:19:28                    
+         factory-software: 7.1                                    
+              free-memory: 307.3MiB                               
+             total-memory: 512.0MiB                               
+                      cpu: Intel(R)                               
+                cpu-count: 2                                      
+            cpu-frequency: 3199MHz                                
+                 cpu-load: 0%                                     
+           free-hdd-space: 70.8MiB                                
+          total-hdd-space: 89.2MiB                                
+  write-sect-since-reboot: 336                                    
+         write-sect-total: 336                                    
+        architecture-name: x86_64                                 
+               board-name: CHR QEMU Standard PC (Q35 + ICH9, 2009)
+                 platform: MikroTik                               
+[admin@MikroTik] >                                                             [admin@MikroTik] > /ip/address/print[admin@MikroTik] > /ip/address/print
+Flags: D - DYNAMIC
+Columns: ADDRESS, NETWORK, INTERFACE
+#   ADDRESS       NETWORK   INTERFACE
+0 D 10.0.2.15/24  10.0.2.0  ether1   
+[admin@MikroTik] >                                                             [admin@MikroTik] > /system/identity/print[admin@MikroTik] > /system/identity/print
+  name: MikroTik
+[admin@MikroTik] >                                                             [admin@MikroTik] > 
