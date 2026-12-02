@@ -841,3 +841,15 @@ dos ficheros contienen la contraseña en claro; se destrackearon en el commit de
   modulo. Sin `/dev/flash`, `sysinit` muere con `Demo license expired!` y no
   arranca `/nova/bin/www`; `curl` al hostfwd 18080 devuelve codigo 000.
   Detalle en `evidence/qemu-license-wall.txt`.
+- **2026-12-02 (WebFig real con CHR en QEMU):** la via Malta se quedo en el
+  arranque de servicios. `tools/ros_shim/` exporta los simbolos que pide
+  `flash.ko` y `mtdram` recompilado se registra como MTD `RouterBoot`, con lo
+  que la licencia demo ya pasa; pero `loader` lee `/dev/flash` con los ioctls
+  `0x20004601`/`0x50004602` y `flash.ko` se ancla a la direccion fisica
+  `0x1fc00000`, inexistente en Malta: `Fatal error 0x853` u OOM. Se paso a la
+  **CHR 7.17 del proyecto** con KVM y hostfwd 18080: `GET /` -> 200 con HTML de
+  WebFig, login `admin` (vacia) con cambio obligatorio a `ed500`, sesion WebFig
+  (`session.id=2`, clave curve25519 de 32 B, `POST /jsproxy` -> 200) y REST
+  401 sin credenciales / 200 con `admin:ed500`. Volcados HTML autenticados de
+  Interfaces, IP, Firewall y System en `evidence/chr-webfig/`; comando en
+  `tools/run_chr_webfig.sh`.

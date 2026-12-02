@@ -1,0 +1,1043 @@
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MikroTik - Address List at admin@127.0.0.1:18080 - RouterOS v7.17 (stable) on CHR QEMU Standard PC (Q35 + ICH9, 2009) (i386)</title>
+<link href="/assets/style-692511ab2675.css" rel="stylesheet">
+<link href="/favicon.png" rel="icon">
+<link href="/favicon.svg" rel="icon">
+<script>
+  if (location.pathname.endsWith("/webfig")) location.href = "/webfig/";
+</script>
+<script src="curve255-541e54a862be.js"></script>
+</head>
+<body class="serve--menu-minimized"><div id="startup" class="startup" hidden="">Connecting</div>
+
+<div id="page" class="grid">
+
+<header>
+  <button id="MenuSwitch" type="button" class="btn btn-icon btn-outline btn-BurgerSwitch d-none d-lg-flex" title="Minimize side menu" aria-pressed="true">
+    <span class="icon"></span>
+  </button>
+  <img id="logo" src="/logo.png" alt="" class="logo" hidden="">
+  <div id="identity" class="identity">MikroTik</div>
+  <div role="status" aria-live="off" class="traffic" id="status" style="width:9em">Tx: 69 bps<br>Rx: 258 bps</div>
+  <!--safe & apps-->
+  <div class="d-none d-lg-block">
+    <div class="d-inline-flex align-items-center gap-inner-base">
+      <ul id="undo-redo" role="toolbar" aria-label="Reverting" class="d-flex gap-inner-xxs focus-flash">
+        <li><button id="undo-button" class="btn btn-outline btn-icon" aria-label="Undo"><span class="icon icon-Undo"></span></button></li>
+        <li><button id="redo-button" class="btn btn-outline btn-icon" tabindex="-1" aria-label="Redo"><span class="icon icon-Redo"></span></button></li>
+      </ul>
+      <div aria-label="Guardrail" class="check-group">
+        <div class="check">
+          <input id="safe-mode" class="switch" type="checkbox" role="switch">
+          <label for="safe-mode"><b>Safe Mode</b></label>
+        </div>
+      </div>
+      <nav class="btn-switch-group focus-flash" role="menubar" aria-label="Applications">
+        <a role="menuitemradio" tabindex="0" class="btn btn-white btn-icon-txt active" aria-checked="true" href="#Quick_Set" id="id_Quick_Set"><span class="icon icon-Quick_Set"></span><span>Quick Set</span></a>
+        <a role="menuitemradio" tabindex="-1" class="btn btn-white btn-icon-txt" aria-checked="false" href="#System:Password.Change_Now" id="id_WebFig"><span class="icon icon-Advanced"></span><span>Advanced</span></a>
+        <a role="menuitemradio" tabindex="-1" class="btn btn-white btn-icon-txt" aria-checked="false" href="#Terminal" id="id_Terminal"><span class="icon icon-Terminal"></span><span>Terminal</span></a>
+      </nav>
+    </div>
+  </div>
+  <!--notification & more-->
+  <div class="d-flex gap-inner-sm">
+    <!-- <button class="btn btn-notification btn-icon"><span class="icon icon-Bell"></span></button> -->
+    <div class="btn-select-wrap btn-select-clean">
+      <button id="genMenuButton" class="btn btn-outline btn-icon btn-select" aria-expanded="false" title="General menu" aria-haspopup="true" aria-controls="genMenu">
+        <span class="icon icon-Threedots"></span>
+      </button>
+      <div class="btn-select-drop" style="left: auto; right: 0" role="menu" aria-labelledby="genMenuButton">
+        <ul role="presentation" id="genMenu">
+          <li class="d-lg-none">
+            <button role="menuitem" class="btn btn-icon-txt" id="undo-item" tabindex="-1"><span class="icon icon-Undo"></span>Undo</button>
+          </li>
+          <li class="d-lg-none">
+            <button role="menuitem" class="btn btn-icon-txt" id="redo-item" tabindex="-1"><span class="icon icon-Redo"></span>Redo</button>
+          </li>
+          <li class="sep d-lg-none"></li>
+          <li>
+            <a role="menuitem" class="btn btn-icon-txt" href="#SkinDesigner" id="design-skin" tabindex="-1">
+              <span class="icon icon-Design_Skin"></span>Design Skin</a>
+          </li>
+          <li class="d-lg-none">
+            <label for="safe-mode-2">
+              <span class="btn btn-icon-txt">
+                <span class="icon icon-Safe_Mode"></span>
+                <span>Safe Mode</span>
+                <input role="switch" id="safe-mode-2" class="switch" type="checkbox" tabindex="-1">
+              </span>
+            </label>
+          </li>
+          <li class="sep"></li>
+          <li>
+            <label for="show-passwords">
+              <span class="btn btn-icon-txt">
+                <span class="icon icon-Password"></span>
+                <span>Show Passwords</span>
+                <input id="show-passwords" class="switch" type="checkbox" tabindex="-1">
+              </span>
+            </label>
+          </li>
+          <li class="sep"></li>
+          <li>
+            <a role="menuitem" class="btn btn-icon-txt" href="https://help.mikrotik.com" target="_blank" id="help" tabindex="-1">
+              <span class="icon icon-Help"></span>Help Center</a>
+          </li>
+          <li>
+            <a role="menuitem" class="btn btn-icon-txt" href="https://mt.lv/apps" target="_blank" id="winbox" tabindex="-1">
+              <span class="icon icon-Software"></span>Get Apps</a>
+          </li>
+          <li class="sep"></li>
+          <li>
+            <a role="menuitem" class="btn btn-icon-txt" href="#About" id="about" tabindex="-1">
+              <span class="icon icon-About"></span>About</a>
+          </li>
+          <li>
+            <a role="menuitem" class="btn btn-icon-txt" id="reboot" href="#System:Reboot" tabindex="-1">
+              <span class="icon icon-Reboot"></span>Reboot</a>
+          </li>
+          <li class="sep"></li>
+          <li>
+            <button role="menuitem" class="btn btn-icon-txt" id="logout" tabindex="-1">
+              <span class="icon icon-Exit"></span>Logout</button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <!--skin toolbar-->
+  <div id="skin-toolbar"></div>
+</header>
+
+
+<nav class="sidenav">
+  <!--burger menu-->
+  <div class="burger">
+    <button id="Burger" class="btn btn-white btn-icon btn-BurgerSwitch" aria-haspopup="true" aria-controls="app-nav" title="Feature menu" aria-pressed="false">
+      <span class="icon"></span>
+    </button>
+  </div>
+  <!--menu-->
+
+  <div id="mobile-nav" class="menu-wrap">
+    <nav id="nav-menu" class="menu focus-flash" role="menu" aria-label="Features" hidden="">
+      <ul role="presentation" id="nav-menu-list" class="level-1">
+        <li>
+          <span class="group">
+            <button role="menuitem" id="search-button" title="Ctrl + K" tabindex="-1">
+              <span class="icon icon-Find"></span>
+              <span class="text" data-name="Search">Search</span>
+            </button>
+          </span>
+        </li>
+      <li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#WiFi">
+        <span class="icon icon-Wifi"></span>
+        <span class="text" data-name="WiFi"><span>WiFi</span></span>
+      </a>
+    </span>
+  </li><li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#Interfaces">
+        <span class="icon icon-Interfaces"></span>
+        <span class="text" data-name="Interfaces"><span>Interfaces</span></span>
+      </a>
+    </span>
+  </li><li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#WireGuard">
+        <span class="icon icon-WireGuard"></span>
+        <span class="text" data-name="WireGuard"><span>WireGuard</span></span>
+      </a>
+    </span>
+  </li><li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#PPP">
+        <span class="icon icon-PPP"></span>
+        <span class="text" data-name="PPP"><span>PPP</span></span>
+      </a>
+    </span>
+  </li><li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#Bridge">
+        <span class="icon icon-Bridge"></span>
+        <span class="text" data-name="Bridge"><span>Bridge</span></span>
+      </a>
+    </span>
+  </li><li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#Mesh">
+        <span class="icon icon-Mesh"></span>
+        <span class="text" data-name="Mesh"><span>Mesh</span></span>
+      </a>
+    </span>
+  </li><li class="parent">
+    <span class="group">
+      <button role="menuitem" aria-expanded="false" aria-haspopup="true" id="id_IP" aria-controls="id_IP-sublist" tabindex="0" aria-current="page">
+        <span class="icon icon-IP"></span>
+        <span class="text" data-name="IP"><span>IP</span></span>
+      </button>
+      <ul role="menu" class="level-2" id="id_IP-sublist"><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:ARP" data-name="ARP"><span>ARP</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Addresses" data-name="Addresses" aria-current="page"><span>Addresses</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Cloud" data-name="Cloud"><span>Cloud</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:DHCP_Client" data-name="DHCP Client"><span>DHCP Client</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:DHCP_Relay" data-name="DHCP Relay"><span>DHCP Relay</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:DHCP_Server" data-name="DHCP Server"><span>DHCP Server</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:DNS" data-name="DNS"><span>DNS</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Firewall" data-name="Firewall"><span>Firewall</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Hotspot" data-name="Hotspot"><span>Hotspot</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:IPsec" data-name="IPsec"><span>IPsec</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Kid_Control" data-name="Kid Control"><span>Kid Control</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Media" data-name="Media"><span>Media</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:NAT_PMP" data-name="NAT PMP"><span>NAT PMP</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Neighbors" data-name="Neighbors"><span>Neighbors</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Packing" data-name="Packing"><span>Packing</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Pool" data-name="Pool"><span>Pool</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Routes" data-name="Routes"><span>Routes</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:SMB" data-name="SMB"><span>SMB</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:SNMP" data-name="SNMP"><span>SNMP</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:SSH" data-name="SSH"><span>SSH</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Services" data-name="Services"><span>Services</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Settings" data-name="Settings"><span>Settings</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Socks" data-name="Socks"><span>Socks</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:TFTP" data-name="TFTP"><span>TFTP</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Traffic_Flow" data-name="Traffic Flow"><span>Traffic Flow</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:UPnP" data-name="UPnP"><span>UPnP</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:VRF" data-name="VRF"><span>VRF</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IP:Web_Proxy" data-name="Web Proxy"><span>Web Proxy</span></a>
+  </li></ul>
+    </span>
+  </li><li class="parent">
+    <span class="group">
+      <button role="menuitem" aria-expanded="false" aria-haspopup="true" id="id_IPv6" aria-controls="id_IPv6-sublist" tabindex="-1">
+        <span class="icon icon-IPv6"></span>
+        <span class="text" data-name="IPv6"><span>IPv6</span></span>
+      </button>
+      <ul role="menu" class="level-2" id="id_IPv6-sublist"><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IPv6:Addresses" data-name="Addresses"><span>Addresses</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IPv6:DHCP_Client" data-name="DHCP Client"><span>DHCP Client</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IPv6:DHCP_Relay" data-name="DHCP Relay"><span>DHCP Relay</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IPv6:DHCP_Server" data-name="DHCP Server"><span>DHCP Server</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IPv6:Firewall" data-name="Firewall"><span>Firewall</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IPv6:ND" data-name="ND"><span>ND</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IPv6:Neighbors" data-name="Neighbors"><span>Neighbors</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IPv6:Pool" data-name="Pool"><span>Pool</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IPv6:Routes" data-name="Routes"><span>Routes</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#IPv6:Settings" data-name="Settings"><span>Settings</span></a>
+  </li></ul>
+    </span>
+  </li><li class="parent">
+    <span class="group">
+      <button role="menuitem" aria-expanded="false" aria-haspopup="true" id="id_MPLS" aria-controls="id_MPLS-sublist" tabindex="-1">
+        <span class="icon icon-MPLS"></span>
+        <span class="text" data-name="MPLS"><span>MPLS</span></span>
+      </button>
+      <ul role="menu" class="level-2" id="id_MPLS-sublist"><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#MPLS:MPLS" data-name="MPLS"><span>MPLS</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#MPLS:Settings" data-name="Settings"><span>Settings</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#MPLS:Traffic_Eng" data-name="Traffic Eng"><span>Traffic Eng</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#MPLS:VPLS" data-name="VPLS"><span>VPLS</span></a>
+  </li></ul>
+    </span>
+  </li><li class="parent">
+    <span class="group">
+      <button role="menuitem" aria-expanded="false" aria-haspopup="true" id="id_Routing" aria-controls="id_Routing-sublist" tabindex="-1">
+        <span class="icon icon-Routing"></span>
+        <span class="text" data-name="Routing"><span>Routing</span></span>
+      </button>
+      <ul role="menu" class="level-2" id="id_Routing-sublist"><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:BFD" data-name="BFD"><span>BFD</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:BGP" data-name="BGP"><span>BGP</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:Filters" data-name="Filters"><span>Filters</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:GMP" data-name="GMP"><span>GMP</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:IGMP_Proxy" data-name="IGMP Proxy"><span>IGMP Proxy</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:Nexthops" data-name="Nexthops"><span>Nexthops</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:OSPF" data-name="OSPF"><span>OSPF</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:PIM_SM" data-name="PIM SM"><span>PIM SM</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:RIP" data-name="RIP"><span>RIP</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:RPKI" data-name="RPKI"><span>RPKI</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:Router_ID" data-name="Router ID"><span>Router ID</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:Rules" data-name="Rules"><span>Rules</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:Settings" data-name="Settings"><span>Settings</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Routing:Tables" data-name="Tables"><span>Tables</span></a>
+  </li></ul>
+    </span>
+  </li><li class="parent">
+    <span class="group">
+      <button role="menuitem" aria-expanded="false" aria-haspopup="true" id="id_System" aria-controls="id_System-sublist" tabindex="-1">
+        <span class="icon icon-System"></span>
+        <span class="text" data-name="System"><span>System</span></span>
+      </button>
+      <ul role="menu" class="level-2" id="id_System-sublist"><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Certificates" data-name="Certificates"><span>Certificates</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Clock" data-name="Clock"><span>Clock</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Console" data-name="Console"><span>Console</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Disks" data-name="Disks"><span>Disks</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Health" data-name="Health"><span>Health</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:History" data-name="History"><span>History</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Identity" data-name="Identity"><span>Identity</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:LEDs" data-name="LEDs"><span>LEDs</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:License" data-name="License"><span>License</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Logging" data-name="Logging"><span>Logging</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:NTP_Client" data-name="NTP Client"><span>NTP Client</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:NTP_Server" data-name="NTP Server"><span>NTP Server</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Note" data-name="Note"><span>Note</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Packages" data-name="Packages"><span>Packages</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Password" data-name="Password"><span>Password</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Ports" data-name="Ports"><span>Ports</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Reboot" data-name="Reboot"><span>Reboot</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Reset_Configuration" data-name="Reset Configuration"><span>Reset Configuration</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Resources" data-name="Resources"><span>Resources</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Scheduler" data-name="Scheduler"><span>Scheduler</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Scripts" data-name="Scripts"><span>Scripts</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Shutdown" data-name="Shutdown"><span>Shutdown</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Special_Login" data-name="Special Login"><span>Special Login</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:UPS" data-name="UPS"><span>UPS</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Users" data-name="Users"><span>Users</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#System:Watchdog" data-name="Watchdog"><span>Watchdog</span></a>
+  </li></ul>
+    </span>
+  </li><li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#Queues">
+        <span class="icon icon-Queues"></span>
+        <span class="text" data-name="Queues"><span>Queues</span></span>
+      </a>
+    </span>
+  </li><li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#Dot1X">
+        <span class="icon icon-Dot1X"></span>
+        <span class="text" data-name="Dot1X"><span>Dot1X</span></span>
+      </a>
+    </span>
+  </li><li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#Files">
+        <span class="icon icon-Files"></span>
+        <span class="text" data-name="Files"><span>Files</span></span>
+      </a>
+    </span>
+  </li><li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#Log">
+        <span class="icon icon-Log"></span>
+        <span class="text" data-name="Log"><span>Log</span></span>
+      </a>
+    </span>
+  </li><li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#RADIUS">
+        <span class="icon icon-RADIUS"></span>
+        <span class="text" data-name="RADIUS"><span>RADIUS</span></span>
+      </a>
+    </span>
+  </li><li class="parent">
+    <span class="group">
+      <button role="menuitem" aria-expanded="false" aria-haspopup="true" id="id_Tools" aria-controls="id_Tools-sublist" tabindex="-1">
+        <span class="icon icon-Tools"></span>
+        <span class="text" data-name="Tools"><span>Tools</span></span>
+      </button>
+      <ul role="menu" class="level-2" id="id_Tools-sublist"><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:BTest_Server" data-name="BTest Server"><span>BTest Server</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Bandwidth_Test" data-name="Bandwidth Test"><span>Bandwidth Test</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Email" data-name="Email"><span>Email</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Flood_Ping" data-name="Flood Ping"><span>Flood Ping</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Graphing" data-name="Graphing"><span>Graphing</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:IP_Scan" data-name="IP Scan"><span>IP Scan</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:MAC_Server" data-name="MAC Server"><span>MAC Server</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Netwatch" data-name="Netwatch"><span>Netwatch</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Packet_Sniffer" data-name="Packet Sniffer"><span>Packet Sniffer</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Ping" data-name="Ping"><span>Ping</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Ping_Speed" data-name="Ping Speed"><span>Ping Speed</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Profile" data-name="Profile"><span>Profile</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:RoMON" data-name="RoMON"><span>RoMON</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:SMS" data-name="SMS"><span>SMS</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Speed_Test" data-name="Speed Test"><span>Speed Test</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Torch" data-name="Torch"><span>Torch</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Traceroute" data-name="Traceroute"><span>Traceroute</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Traffic_Generator" data-name="Traffic Generator"><span>Traffic Generator</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:Traffic_Monitor" data-name="Traffic Monitor"><span>Traffic Monitor</span></a>
+  </li><li role="presentation">
+    <a role="menuitem" tabindex="-1" href="#Tools:WoL" data-name="WoL"><span>WoL</span></a>
+  </li></ul>
+    </span>
+  </li><li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1" href="#Make_Supout_rif">
+        <span class="icon icon-Supout"></span>
+        <span class="text" data-name="Make Supout.rif"><span>Make Supout.rif</span></span>
+      </a>
+    </span>
+  </li></ul>
+    </nav>
+    <nav role="menubar" class="w-100" aria-label="Applications" id="app-nav">
+      <ul role="presentation" class="dock">
+        <li>
+          <span class="icon icon-Quick_Set"></span>
+          <a role="menuitemradio" href="#Quick_Set" id="id_Quick_Set_alt" aria-checked="false">QuickSet</a>
+        </li>
+        <li class="active">
+          <span class="icon icon-Advanced"></span>
+          <a role="menuitemradio" href="#System:Password.Change_Now" id="id_WebFig_alt" aria-checked="false">Advanced</a>
+        </li>
+        <li>
+          <span class="icon icon-Terminal"></span>
+          <a role="menuitemradio" href="#Terminal" id="id_Terminal_alt" aria-checked="false">Terminal</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</nav>
+
+<main>
+  <!--window-->
+  <div class="wndw">
+    <!--titlebar-->
+    <div id="titlebar" class="wndw--titlebar bg-medium">
+      <div class="d-flex gap-inner-sm align-items-center min-w-0 grow-1">
+        <div class="d-inline-flex align-items-center">
+          <div id="title-icon" class="wndw--titlebar--icon icon icon-IP"></div>
+          <h1 id="title" class="wndw--titlebar--title"><span>Address List</span></h1>
+        </div>
+        <div id="tab-container" class="min-w-0" hidden="">
+          <nav class="tabs-nav d-none d-lg-block">
+            <ul id="tabs" class="tabs" role="tablist" aria-labelledby="title"><li role="presentation">
+  <a class="btn btn-white tabs-active" role="tab" aria-selected="true" tabindex="0" href="#IP:Addresses.Address" title="Address" id="active-table-tab"><span>Address</span></a>
+</li></ul>
+          </nav>
+          <div class="btn-select-wrap d-lg-none">
+            <button id="tablist" class="btn btn-white btn-select" aria-controls="dropdown-tabs" aria-expanded="false" aria-current="page">Address</button>
+            <nav class="btn-select-drop">
+              <ul id="dropdown-tabs" role="tablist" aria-labelledby="title" aria-orientation="vertical" aria-=""><li role="presentation">
+  <a class="option active" role="tab" aria-selected="true" tabindex="0" href="#IP:Addresses.Address" title="Address" id=""><span>Address</span></a>
+</li></ul>
+            </nav>
+          </div>
+        </div>
+      </div>
+      <div>
+        <button id="container-pin" class="btn btn-icon btn-extra flex-none" title="Pin to search results">
+          <span class="icon icon-sm icon-Pin_12x12 unpinned"></span>
+        </button>
+      </div>
+    </div>
+    <!--table-tools-->
+    <div class="wndw--tools">
+      <ul id="controls" role="toolbar" aria-label="Table tools" class="f-row focus-flash">
+        <li id="new-button"><a class="btn btn-icon-txt" href="#IP:Addresses.Address.new"><span class="icon icon-New"></span>New</a></li>
+        <li>
+          <button id="enable-btn" class="btn btn-icon-txt" disabled="">
+            <span class="icon-bg bg-green" title="Enable">
+              <span class="icon icon-xs icon-Play_12x12-rev"></span>
+            </span>
+            Enable
+          </button>
+        </li><li>
+        </li>
+          <button id="disable-btn" class="btn btn-icon-txt" disabled="">
+            <span class="icon-bg bg-dark" title="Disable">
+              <span class="icon icon-xs icon-Pause_12x12-rev"></span>
+            </span>
+            Disable
+          </button>
+        <li>
+        </li>
+          <button id="remove-btn" class="btn btn-icon-txt" disabled="">
+            <span class="icon-bg bg-red" title="Remove">
+              <span class="icon icon-xs icon-Close_12x12-rev"></span>
+            </span>
+            Remove
+          </button>
+        <li>
+        </li>
+          <button id="move-btn" class="btn btn-icon-txt" disabled="" hidden="">
+            <span class="icon icon-xs icon-MoveVertical"></span>
+            Move
+          </button>
+        
+      </ul>
+      <div class="d-flex gap-inner-sm align-items-center grow-1">
+        <div id="statusbar" class="statusbar">1 item</div>
+        <div class="quick-filter">
+          <select id="quick-filter"></select>
+        </div>
+      </div>
+    </div>
+    <div class="wndw--tools d-lg-none hide-empty">
+    <div class="select-wrap hide-empty">
+      <select id="m-action" tabindex="-1" aria-labelledby="m-action-button"></select>
+      <button type="button" class="btn btn-icon-txt" id="m-action-button" aria-controls="m-action">
+        <span class="icon icon-Action"></span>Actions
+      </button>
+    </div>
+    <div class="select-wrap hide-empty">
+      <select id="m-config" tabindex="-1" aria-labelledby="m-config-button"></select>
+      <button type="button" class="btn btn-icon-txt" id="m-config-button" aria-controls="m-config">
+        <span class="icon icon-Configuration"></span>Configuration
+      </button>
+    </div>
+  </div>
+    <!--table-->
+    <div id="content" class="content" role="" aria-labelledby="active-table-tab">
+      <!--table-tools-->
+      <div role="none" class="panel">
+        <table id="main-table" class="table focus-flash comment-std" role="grid">
+          <thead><tr><th width="30" title="Select"><input type="checkbox" tabindex="0" title="Select all"></th><th width="30" title="Status"><div><i class="rsl" draggable="true"></i><i class="rsr" draggable="true"></i></div></th><th width="107" title="Comment" data-name="comment" class="sort comment"><div><i class="rsl" draggable="true"></i><button class="switch" type="button" tabindex="-1"></button><button class="cell-btn" type="button" tabindex="-1">Comment</button><i class="rsr" draggable="true"></i></div></th><th class="sort sort-ascend" title="Address" width="116" aria-sort="ascending"><div><i class="rsl" draggable="true"></i><button class="cell-btn" type="button" tabindex="-1">Address</button><i class="rsr" draggable="true"></i></div></th><th class="sort" title="Network" width="90"><div><i class="rsl" draggable="true"></i><button class="cell-btn" type="button" tabindex="-1">Network</button><i class="rsr" draggable="true"></i></div></th><th class="sort" title="Interface" width="90"><div><i class="rsl" draggable="true"></i><button class="cell-btn" type="button" tabindex="-1">Interface</button><i class="rsr" draggable="true"></i></div></th><th width="100%">&nbsp;<div><i class="rsl" draggable="true"></i></div></th></tr></thead>
+        <tbody class=""><tr><td title="Select row"><input type="checkbox" tabindex="-1"></td><td><span class="flags" title="D - dynamic
+"><span>D</span></span></td><td class="comment" title=""></td><td><span class="icon icon-tbl icon-IP_12x12"></span>10.0.2.15/24</td><td>10.0.2.0</td><td>ether1</td><td></td></tr></tbody></table>
+      <div class="splash">
+    <div class="splash-content">
+      <p><span class="icon icon-New"></span></p>
+    <h2>No entries to show</h2><p>Table has no data</p></div>
+  </div></div>
+      <!--container-toolbar goes here-->
+      <div class="toolbar d-none d-lg-block hide-empty">
+    <!--sidetools-mobile-switch-->
+    <section class="hide-empty">
+      <div class="d-flex gap-inner-xs align-items-center">
+        <span class="icon icon-Action"></span><h2 id="action-heading">Actions</h2>
+      </div>
+      <div class="focus-flash">
+        <ul id="action" role="toolbar" aria-labelledby="action-heading" aria-orientation="vertical"></ul>
+      </div>
+    </section>
+    <section class="hide-empty">
+      <div class="d-flex gap-inner-xs align-items-center">
+        <span class="icon icon-Configuration"></span><h2 id="config-heading">Configuration</h2>
+      </div>
+      <div class="focus-flash">
+        <ul id="config" role="toolbar" aria-labelledby="config-heading" aria-orientation="vertical"></ul>
+      </div>
+    </section>
+  </div>
+    </div>
+  </div>
+</main>
+
+<div id="notification-area" class="notifications"></div>
+<dialog id="search-dialog" class="search">
+  <header class="bg-bright">
+    <form autocomplete="off" role="search" class="search-input grow-1">
+      <span class="icon icon-Find"></span>
+      <input id="menu-search-input" type="search" value="" placeholder="Search configuration" autofocus="">
+    </form>
+    <div class="flex-none">
+      <button tabindex="1" class="btn btn-icon btn-white" onclick="this.closest('dialog').close()" title="Esc"><span class="icon icon-xs icon-Close_12x12"></span></button>
+    </div>
+  </header>
+  <nav class="hide-empty">
+    <h2>Search results</h2>
+    <ul id="menu-search-results"></ul>
+  </nav>
+  <nav class="hide-empty">
+    <h2>Pinned</h2>
+    <ul id="menu-pinned-list"></ul>
+  </nav>
+</dialog>
+</div>
+
+
+<template id="side-menu-item-lvl1">
+  <li>
+    <span class="group">
+      <a role="menuitem" tabindex="-1">
+        <span class="icon"></span>
+        <span class="text"></span>
+      </a>
+    </span>
+  </li>
+</template>
+<template id="side-menu-item-lvl2">
+  <li class="parent">
+    <span class="group">
+      <button role="menuitem" aria-expanded="false" aria-haspopup="true">
+        <span class="icon"></span>
+        <span class="text"></span>
+      </button>
+      <ul role="menu" class="level-2"></ul>
+    </span>
+  </li>
+</template>
+<template id="side-menu-subitem-lvl2">
+  <li role="presentation">
+    <a role="menuitem" tabindex="-1"></a>
+  </li>
+</template>
+
+<!-- CONTAINER TEMPLATES
+  Types of containers:
+* map: table and it's items
+* item: e.g. clock
+* action: bandwith test, speed test
+* query: like action, but with table output
+* selector: quickset
+* doit: reboot, chagne pwd
+* terminal
+* alias: probly looks up another container
+* status: skin produced status page
+* setup: wizzard, IP:DHCP_Server.DHCP_Setup and Hotspot Setup
+-->
+
+<!--container for the map type table view-->
+<template id="table-container">
+  <!--window-->
+  <div class="wndw">
+    <!--titlebar-->
+    <div id="titlebar" class="wndw--titlebar bg-medium">
+      <div class="d-flex gap-inner-sm align-items-center min-w-0 grow-1">
+        <div class="d-inline-flex align-items-center">
+          <div id="title-icon" class="wndw--titlebar--icon icon"></div>
+          <h1 id="title" class="wndw--titlebar--title"></h1>
+        </div>
+        <div id="tab-container" class="min-w-0">
+          <nav class="tabs-nav d-none d-lg-block">
+            <ul id="tabs" class="tabs" role="tablist" aria-labelledby="title"></ul>
+          </nav>
+          <div class="btn-select-wrap d-lg-none">
+            <button id="tablist" class="btn btn-white btn-select" aria-controls="dropdown-tabs" aria-expanded="false"></button>
+            <nav class="btn-select-drop">
+              <ul id="dropdown-tabs" role="tablist" aria-labelledby="title" aria-orientation="vertical" aria-=""></ul>
+            </nav>
+          </div>
+        </div>
+      </div>
+      <div>
+        <button id="container-pin" class="btn btn-icon btn-extra flex-none" title="Pin to search results">
+          <span class="icon icon-sm icon-Pin_12x12 unpinned"></span>
+        </button>
+      </div>
+    </div>
+    <!--table-tools-->
+    <div class="wndw--tools">
+      <ul id="controls" role="toolbar" aria-label="Table tools" class="f-row focus-flash">
+        <li id="new-button"></li>
+        <li>
+          <button id="enable-btn" class="btn btn-icon-txt" disabled="" hidden="">
+            <span class="icon-bg bg-green" title="Enable">
+              <span class="icon icon-xs icon-Play_12x12-rev"></span>
+            </span>
+            Enable
+          </button>
+        </li><li>
+        </li>
+          <button id="disable-btn" class="btn btn-icon-txt" disabled="" hidden="">
+            <span class="icon-bg bg-dark" title="Disable">
+              <span class="icon icon-xs icon-Pause_12x12-rev"></span>
+            </span>
+            Disable
+          </button>
+        <li>
+        </li>
+          <button id="remove-btn" class="btn btn-icon-txt" disabled="" hidden="">
+            <span class="icon-bg bg-red" title="Remove">
+              <span class="icon icon-xs icon-Close_12x12-rev"></span>
+            </span>
+            Remove
+          </button>
+        <li>
+        </li>
+          <button id="move-btn" class="btn btn-icon-txt" disabled="" hidden="">
+            <span class="icon icon-xs icon-MoveVertical"></span>
+            Move
+          </button>
+        
+      </ul>
+      <div class="d-flex gap-inner-sm align-items-center grow-1">
+        <div id="statusbar" class="statusbar"></div>
+        <div class="quick-filter">
+          <select id="quick-filter"></select>
+        </div>
+      </div>
+    </div>
+    <div id="c-m-toolbar"></div>
+    <!--table-->
+    <div id="content" class="content" role="tabpanel">
+      <!--table-tools-->
+      <div role="none" class="panel">
+        <table id="main-table" class="table focus-flash" role="grid">
+          <thead><tr></tr></thead>
+        </table>
+      </div>
+      <!--container-toolbar goes here-->
+      <div id="c-toolbar"></div>
+    </div>
+  </div>
+</template>
+<template id="service-tab">
+<li role="presentation">
+  <a class="btn btn-white" role="tab" aria-selected="false" tabindex="-1"></a>
+</li>
+</template>
+<!--container for the form views-->
+<template id="item-container">
+  <!--window-->
+  <div class="form--item-width">
+    <!--titlebar-->
+    <div class="form--titlebar">
+      <div id="title-icon" class="wndw--titlebar--icon icon"></div>
+      <ul class="breadcrumbs">
+        <li><h1 id="title"></h1></li>
+        <li id="itemname"></li>
+      </ul>
+      <div id="adv-placeholder"></div>
+      <button id="container-pin" class="btn btn-icon btn-extra flex-none" title="Pin to search results">
+        <span class="icon icon-sm icon-Pin_12x12 unpinned"></span>
+      </button>
+      <button class="btn btn-icon btn-FormSwitch" onclick="expandForm()" title="Expand form">
+        <span class="icon"></span>
+      </button>
+    </div>
+    <div id="c-m-toolbar"></div>
+    <div id="alert" class="alert"></div>
+    <div class="content">
+      <form class="panel">
+        <div id="content" class="form--panel-scroll custom-scrollbar" autocomplete="off">
+          <!--form:statusbar-->
+          <div class="d-flex gap-inner-base align-items-center">
+            <div id="statusbar" class="form--statusbar"></div>
+          </div>
+          <div class="form--items">
+            <!--acc-list-->
+            <div id="itemList" class="acc-list"></div>
+          </div>
+          <!--form:confirm-->
+          <div id="query-output"></div>
+        </div>
+        <div id="control-buttons"></div>
+      </form>
+      <!--container-toolbar goes here-->
+      <div id="c-toolbar"></div>
+    </div>
+  </div>
+</template>
+
+<template id="terminal-container">
+  <h1 id="title" style="opacity: 0; max-height: 0;"></h1>
+  <div id="terminal" class="terminal" aria-description="This terminal is not accessible for screen readers. Consider using a desktop terminal client." tabindex="0"></div>
+  <div class="statusbar">Press Shift + Tab to leave the terminal</div>
+</template>
+
+<template id="skin-designer-container">
+  <div id="content" class="designcontent">
+    <div class="designheader">
+      <h1 id="title">Skin Designer</h1>
+      <p>This is where you hide elements from the users, translate interface and more.</p>
+      <div>
+        <div class="designtools">
+          Skin: <select id="baseline" size="1"></select>
+          Name: <input id="name" type="text" value="default">
+          <button id="reset" class="btn btn-gray">Clear</button>
+          <button id="save" class="btn btn-wide btn-dark-green">Save</button>
+        </div>
+      </div>
+    </div>
+    <div class="designtable">
+      <table id="designTable">
+        <thead>
+          <tr>
+            <th>Name
+            </th><th>Type
+            </th><th>Title
+            </th><th>Read-only
+            </th><th>Note
+            </th><th>Limit
+          </th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</template>
+
+<template id="container-toolbar">
+  <div class="toolbar d-none d-lg-block hide-empty">
+    <!--sidetools-mobile-switch-->
+    <section class="hide-empty">
+      <div class="d-flex gap-inner-xs align-items-center">
+        <span class="icon icon-Action"></span><h2 id="action-heading">Actions</h2>
+      </div>
+      <div class="focus-flash">
+        <ul id="action" role="toolbar" aria-labelledby="action-heading" aria-orientation="vertical"></ul>
+      </div>
+    </section>
+    <section class="hide-empty">
+      <div class="d-flex gap-inner-xs align-items-center">
+        <span class="icon icon-Configuration"></span><h2 id="config-heading">Configuration</h2>
+      </div>
+      <div class="focus-flash">
+        <ul id="config" role="toolbar" aria-labelledby="config-heading" aria-orientation="vertical"></ul>
+      </div>
+    </section>
+  </div>
+</template>
+<template id="container-compact-toolbar">
+  <div class="wndw--tools d-lg-none hide-empty">
+    <div class="select-wrap hide-empty">
+      <select id="m-action" tabindex="-1" aria-labelledby="m-action-button"></select>
+      <button type="button" class="btn btn-icon-txt" id="m-action-button" aria-controls="m-action">
+        <span class="icon icon-Action"></span>Actions
+      </button>
+    </div>
+    <div class="select-wrap hide-empty">
+      <select id="m-config" tabindex="-1" aria-labelledby="m-config-button"></select>
+      <button type="button" class="btn btn-icon-txt" id="m-config-button" aria-controls="m-config">
+        <span class="icon icon-Configuration"></span>Configuration
+      </button>
+    </div>
+  </div>
+</template>
+<template id="container-item-controls">
+  <div id="confirmButtons" class="form--confirm shadow-panel-top">
+    <div>
+      <a id="CloseButton" class="btn btn-red btn-md" href="">Cancel</a>
+    </div>
+    <div>
+      <button type="submit" id="ApplyButton" class="btn btn-light-green btn-wide">Apply</button>
+      <button type="button" id="OkButton" class="btn btn-dark-green btn-wide">OK</button>
+    </div>
+    <div id="errorField" class="errorMessage"></div>
+  </div>
+</template>
+<template id="container-doit-controls">
+  <div id="confirmButtons" class="form--confirm shadow-panel-top">
+    <div>
+      <a id="CloseButton" class="btn btn-red btn-md" href="">Cancel</a>
+    </div>
+    <div>
+      <button type="submit" id="DoButton" class="btn btn-dark-green btn-wide">OK</button>
+    </div>
+    <div id="errorField" class="errorMessage"></div>
+  </div>
+</template>
+<template id="container-single-controls">
+  <div id="confirmButtons" class="form--confirm shadow-panel-top">
+    <div></div>
+    <div>
+      <button type="submit" id="ApplyButton" class="btn btn-dark-green btn-wide">Apply</button>
+    </div>
+    <div id="errorField" class="errorMessage"></div>
+  </div>
+</template>
+<template id="container-setup-controls">
+  <div id="confirmButtons" class="form--confirm shadow-panel-top">
+    <div>
+      <a id="CloseButton" class="btn btn-red btn-md" href="">Cancel</a>
+    </div>
+    <div>
+      <button type="button" id="BackButton" class="btn btn-light-green btn-wide">Back</button>
+      <button type="button" id="NextButton" class="btn btn-dark-green btn-wide">Next</button>
+    </div>
+    <div id="errorField" class="errorMessage"></div>
+  </div>
+</template>
+<template id="container-action-controls">
+  <div id="confirmButtons" class="form--confirm shadow-panel-top">
+    <div>
+      <a id="CloseButton" class="btn btn-red btn-md" href="">Back</a>
+    </div>
+    <div>
+      <button type="submit" id="StartButton" class="btn btn-dark-green btn-wide">Start</button>
+    </div>
+    <div id="errorField" class="errorMessage"></div>
+  </div>
+</template>
+<template id="container-query-output">
+  <div class="acc-list">
+    <div class="acc">
+      <h2 class="acc-title">
+        <button type="button" id="output-tab" aria-expanded="true" onclick="expandTab(this)">Output</button>
+      </h2>
+      <div class="acc-cont" role="region">
+        <div id="statusbar"></div>
+        <table id="main-table" class="table focus-flash" role="grid">
+          <thead><tr></tr></thead>
+        </table>
+      </div>
+    </div>
+  </div>
+</template>
+<template id="item-tab-block">
+  <section class="acc">
+    <h2 class="acc-title">
+      <button type="button" aria-expanded="true" onclick="expandTab(this)"></button>
+    </h2>
+    <div class="acc-cont"></div>
+  </section>
+</template>
+
+<template id="button-icon-txt">
+  <button type="button" class="btn btn-icon-txt"><span class="icon"></span></button>
+</template>
+<template id="link-icon-txt">
+  <a class="btn btn-icon-txt"><span class="icon"></span></a>
+</template>
+<template id="button-icon-menu">
+  <div class="select-wrap">
+    <select></select>
+    <button type="button" class="btn btn-icon-txt"><span class="icon"></span></button>
+  </div>
+</template>
+
+<!-- widgets -->
+<template id="form-combobox">
+  <div class="combobox">
+    <select size="1" tabindex="-1" id="cb-dropdown-" role="listbox" aria-label="Presets"></select>
+    <input type="text" aria-autocomplete="none" aria-expanded="false" role="combobox" aria-controls="cb-dropdown-">
+  </div>
+</template>
+<template id="form-switch">
+  <div class="check">
+    <input class="switch" type="checkbox">
+    <label></label>
+  </div>
+</template>
+<template id="form-secret">
+  <div class="f-row">
+    <!-- seret field placeholder -->
+    <div class="f-row check-group">
+      <input type="checkbox" class="check">
+      <label>Hide</label>
+    </div>
+  </div>
+</template>
+<template id="notification-card">
+  <div role="status" class="message animate-fadeinup">
+    <div class="message-body">
+      <div class="message-header"></div>
+    </div>
+    <div class="message-close">
+      <button class="btn btn-icon btn-sm btn-darken-15" title="Remove">
+        <span class="icon icon-xs icon-Close_12x12-rev"></span>
+      </button>
+    </div>
+  </div>
+</template>
+<template id="splash">
+  <div class="splash">
+    <div class="splash-content">
+      <p><span class="icon"></span></p>
+    </div>
+  </div>
+</template>
+<template id="search-result-item">
+  <li>
+    <a class="btn btn-icon-txt grow-1" href="">
+      <span class="icon flex-none"></span>
+      <span class="grow-1 search-link"></span>
+      <button class="btn btn-icon btn-extra flex-none" tabindex="-1" title="Pin to search results">
+        <span class="icon icon-xs icon-Pin_12x12"></span>
+      </button>
+    </a>
+  </li>
+</template>
+
+
+<script>
+  function expandForm() {document.body.classList.toggle("serve--form-full")};
+  function expandTab(el) {
+    el.closest(".acc").classList.toggle("folded");
+    el.ariaExpanded = el.ariaExpanded === "true" ? "false" : "true";
+  };
+</script>
+<script src="master-e24161e0bd73.js"></script>
+</body><div style="position: fixed; z-index: 2147483647; pointer-events: none; background: rgb(115, 92, 255); color: white; padding: 4px 8px; border-radius: 10px; font: 12px system-ui; box-shadow: rgba(0, 0, 0, 0.267) 0px 2px 8px; left: 12px; top: 12px;">Freebuff</div></html>
