@@ -9,6 +9,7 @@ import os
 import socket
 import struct
 import threading
+import time
 
 OP_RRQ, OP_DATA, OP_ACK, OP_ERROR, OP_OACK = 1, 3, 4, 5, 6
 BLOCK = 512
@@ -16,11 +17,14 @@ BLOCK = 512
 
 def _parse_request(pkt):
     parts = pkt[2:].split(b"\x00")
-    if not parts or not parts[0]:
+    if len(parts) < 2 or not parts[0]:
         return None, {}
     name = parts[0].decode(errors="replace")
+    # parts[1] es el modo (octet/netascii): no es una opcion.  El U-Boot pide
+    # "octet\0timeout\05\0blksize\01468\0"; si no se salta el modo, el
+    # parser cree que la clave es "octet" y el servidor ignora blksize.
     opts = {}
-    rest = parts[1:]
+    rest = parts[2:]
     for i in range(0, len(rest) - 1, 2):
         k = rest[i].decode(errors="replace").lower()
         v = rest[i + 1].decode(errors="replace")
@@ -30,20 +34,32 @@ def _parse_request(pkt):
 
 
 def _serve_file(sock, addr, path, opts, out=print):
-    blksize = min(int(opts.get("blksize", BLOCK)), 65464)
+    blksize = max(8, min(int(opts.get("blksize", BLOCK)), 65464))
+    # El U-Boot pide timeout=5; se acepta y se usa como timeout de ACK.
+    ack_timeout = max(1.0, float(opts.get("timeout", 3)))
+    sock.settimeout(ack_timeout + 1.0)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1 << 20)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 20)
     with open(path, "rb") as f:
         data = f.read()
 
-    if "tsize" in opts or "blksize" in opts:
+    if "tsize" in opts or "blksize" in opts or "timeout" in opts:
         oack = struct.pack("!H", OP_OACK)
         if "blksize" in opts:
             oack += b"blksize\x00" + str(blksize).encode() + b"\x00"
+        if "timeout" in opts:
+            oack += b"timeout\x00" + str(int(ack_timeout)).encode() + b"\x00"
         if "tsize" in opts:
             oack += b"tsize\x00" + str(len(data)).encode() + b"\x00"
         sock.sendto(oack, addr)
-        pkt, _ = sock.recvfrom(1024)
+        try:
+            pkt, _ = sock.recvfrom(1024)
+        except socket.timeout:
+            out("  ! sin ACK al OACK")
+            return
         if len(pkt) < 4 or struct.unpack("!H", pkt[:2])[0] != OP_ACK or \
                 struct.unpack("!H", pkt[2:4])[0] != 0:
+            out("  ! OACK no confirmado")
             return
 
     block, offset, total = 1, 0, len(data)
@@ -52,10 +68,10 @@ def _serve_file(sock, addr, path, opts, out=print):
         pkt = struct.pack("!HH", OP_DATA, block & 0xFFFF) + chunk
         for _ in range(8):
             sock.sendto(pkt, addr)
-            sock.settimeout(2.0)
             try:
                 ack, ack_addr = sock.recvfrom(1024)
             except socket.timeout:
+                time.sleep(0.002)
                 continue
             if ack_addr != addr or len(ack) < 4:
                 continue
@@ -92,6 +108,8 @@ def _loop(root, bind, port, out):
             continue
         client = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         client.bind((bind, 0))
+        client.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1 << 20)
+        client.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 20)
         try:
             _serve_file(client, addr, path, opts, out)
         except Exception as exc:  # noqa: BLE001

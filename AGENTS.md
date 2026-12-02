@@ -444,6 +444,40 @@ defconf-caps,defconf-wps-sync}`. Un script vacio termina al instante, el RPC
 responde sin error y sysinit sigue con la consola. La configuracion la sigue
 poniendo el autorun (contrasena) y `netup` (red); defconf solo aplica la
 configuracion de fabrica, que aqui no queremos.
+
+### 4.0.4 H59: causa raiz del login (parser aborta en un assert)
+
+El texto `std failure: timeout (13)` no era de `sysinit`: es el RPC de 12 s
+esperando al **motor de scripts**, `/nova/bin/parser`. H49 ya lo delataba:
+viven `sstore`, `loader`, `net`, `www`, `sermgr` y `user`, pero **no hay
+ningun `parser`**. `login` contiene `/nova/bin/parser` y el literal
+`Error: could not initialize parser`: lo lanza al pedir la contrasena y el
+binario muere al instante.
+
+**Por que muere:** en el parser 7.17 del npk, el constructor de arranque
+(VA `0x48ef28`) crea un singleton perezoso en `0x4594a4` con
+`li v1,0x70` (VA `0x4594e8`) y a continuacion comprueba el byte contra
+**0xF3** (`0x459528`); al no coincidir escribe en NULL (`0x48ef58`) y el
+proceso cae con SIGSEGV/SIGILL. Es una incoherencia del propio binario
+(0x70 frente a 0xF3), no del kernel ni del store.
+
+**Como se ha verificado sin placa:** con `qemu-mips` el parser original cae
+en el mismo `0x48ef58`. Parcheando los 4 bytes a `24 03 00 f3` pasa el
+assert, carga `/nova/lib/console/1073741824.mem`, conecta con
+**`/ram/novasock`** (el socket del store, que en placa crea `sstore`) y
+envia su `nv::message`; con un `novasock` de prueba en qemu se queda vivo
+esperando la respuesta (rc=124 por timeout, ya no aborta). El unico otro
+intento de conexion era a `/ram/conssock`, que no es el que falla.
+
+**Arreglo H59:** `tools/parser-fix.py` extrae `nova/bin/parser` del
+`ros/rootfs.squashfs` en el build, comprueba los 4 bytes originales y deja
+`/parser.fix` en el initramfs. El init lo copia a `$R/nova/bin/parser`
+justo despues de montar el overlay (el `cp` dispara el copy-up a la capa
+tmpfs), antes de `switch_root`. Asi `login` lanza el parser bueno y la
+sesion de consola arranca. Verificado el contenido del initramfs
+(`240300f3`) pero **no probado en placa**: la placa esta colgada en el
+kernel de H57 y no hay reset por software (sin SysRq, sin WDT armado, DTR
+no cableado).
 ### 4.1 H1: base de tiempo (la hipótesis que se está probando)
 
 Evidencia:
@@ -656,6 +690,11 @@ reloj: el SIGSEGV ya no aparece. Es un fallo distinto, del autorun.
 | 27/11 | H52 | shell root en el serie a up=170 + `nreset` por RCU (`/dev/mem`) + `tools/live.py` dueño único de COM4 + **autorun eliminado** | **PARCIAL**: el autorun era el timeout; el login pide `Password:` y acepta la vacía, pero el script de sesión caduca después por falta de `parser`. El shell no escribió (`stty` con `TCSADRAIN`) | `logs/live.log` |
 | 27/11 | H53 | `ttyset` (TCSANOW+TCFLSH) en vez de `stty`, `/dev/ptmx`, telnet 2323, beacon UDP 9999 | **NO SIRVE**: tras `ttyset` la salida del serie no emite nada; `Ctrl-Q` no la reanuda. Telnet y UDP tampoco llegan (RouterOS se queda los puertos) | `logs/live.log` |
 | 27/11 | H54 | shell **antes** de `sysinit` (`ROS_LIVESHELL=only`) + `netdiag` | **ARMADA** (24.322.080 B, MD5 `ba0ca28e…`): consola garantizada para probar `parser` y reiniciar con `nreset` | `logs/build-H54.log` |
+| 27/11 | H55 | arranque limpio (`ROS_LIVESHELL=0`) | **FUNCIONA el arranque**: sale `MikroTik Login:`; `admin` + vacía acepta y la sesión caduca a los 12 s (`std failure: timeout (13)`) | `logs/live.log` |
+| 27/11 | H56 | liveshell con volcado de `parser` a up 170 | **CUELGUE DEL KERNEL**: tras el último initcall no sale `Freeing unused kernel memory`; sin red, sin consola | `logs/live.log` |
+| 27/11 | H57 | DTB con `initcall_debug` (sustituye `clk_ignore_unused`, CRC del uImage recalculada) | **256 initcalls**; el último (7s `of_platform_sync_state_init`) vuelve 0 y el kernel se para antes de `free_initmem` | `logs/live.log` |
+| 27/11 | H58 | driver `lqasc` blindado (`putchar` acotado, `uartclk` no acepta 0, `set_termios` sin reloj no toca divisor) + `br0`/telnet **antes** del shell pre-sysinit | **ARMADA** (24.322.032 B): ataca el cuelgue de `console_on_rootfs()`; **no arrancada** (placa colgada, sin ciclo de corriente) | `logs/build-H58.log` |
+| 27/11 | H59 | **parser parcheado 0x70→0xF3** (extraído del squashfs en el build, copiado al overlay antes de `switch_root`) | **CAUSA RAIZ DEL LOGIN, VALIDADA EN QEMU**: ver 4.0.4. Armada 24.604.080 B, MD5 `f5029a187ed6b060075bfb63766f9438`; pendiente de un ciclo de corriente | `out/uImage-563` |
 
 > La fila H1 no es un fallo: es una prueba **no ejecutada**. No cambiar
 > "PENDIENTE" por "FUNCIONA" sin la consola y los `print`.

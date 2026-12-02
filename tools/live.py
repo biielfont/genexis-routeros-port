@@ -53,9 +53,22 @@ def ip_hacia(destino, por_defecto="192.168.1.161"):
 
 
 class Vivo:
-    def __init__(self, log=LOG):
+    def __init__(self, log=LOG, reset_dtr=False):
         os.makedirs("logs", exist_ok=True)
         self.s = serial.Serial(PORT, 115200, timeout=0.02)
+        # PuTTY deja RTS y DTR altos; pyserial no.  RouterOS abre el tty con
+        # CRTSCTS y, con CTS bajo, bloquea la salida para siempre (era la
+        # causa de la consola "muda" tras tocar el termios).
+        self.s.rtscts = False
+        self.s.dtr = True
+        self.s.rts = True
+        if reset_dtr:
+            # En algunas placas DTR va a RESET; si no esta cableado, no pasa
+            # nada.  Se pulsa antes de empezar a martillear CR.
+            self.s.dtr = False
+            time.sleep(0.4)
+            self.s.dtr = True
+            print("[reset] DTR pulsado", flush=True)
         self.log = open(log, "ab")
         self.buf = b""
         self.escribir(f"\n\n### VIVO {time.strftime('%Y-%m-%d %H:%M:%S')} ###\n")
@@ -107,7 +120,12 @@ class Vivo:
 
     def arrancar(self, pc_ip, puerto_tftp):
         print("[boot] en U-Boot: preparando entorno", flush=True)
-        for cmd in (f"setenv ipaddr {PLACA}",
+        # initcall_debug + ignore_loglevel: si el kernel se cuelga antes de
+        # userspace, el ultimo "calling ..." del log dice donde.
+        bootargs = ("console=ttyLTQ0,115200 panic=20 mem=224M@512M "
+                    "ubi.mtd=ubi,2048,30 initcall_debug ignore_loglevel")
+        for cmd in (f"setenv bootargs {bootargs}",
+                    f"setenv ipaddr {PLACA}",
                     f"setenv serverip {pc_ip}",
                     f"setenv tftpdstp {puerto_tftp}"):
             self.linea(cmd)
@@ -135,6 +153,11 @@ def main():
                     help="no arrancar; solo quedarse con la consola")
     ap.add_argument("--espera", type=float, default=1800.0,
                     help="segundos martilleando CR hasta ver U-Boot")
+    ap.add_argument("--hammer", action="store_true",
+                    help="martillear CR indefinidamente para cazar U-Boot en"
+                         " cualquier reinicio (boton, corriente o watchdog)")
+    ap.add_argument("--reset-dtr", action="store_true",
+                    help="pulsar DTR al abrir (reset por hardware si esta cableado)")
     args = ap.parse_args()
 
     pc_ip = ip_hacia(PLACA)
@@ -142,13 +165,15 @@ def main():
     print(f"[tftp] puerto {puerto}, sirviendo {DIR_IMG}/ a {pc_ip}",
           flush=True)
 
-    v = Vivo()
+    v = Vivo(reset_dtr=args.reset_dtr)
     fin = time.time() + args.horas * 3600
+    booted = False
 
     if not args.no_boot:
         print("[boot] martilleando CR hasta el prompt de U-Boot", flush=True)
         if v.cazar_uboot(args.espera):
-            v.arrancar(pc_ip, puerto or 69)
+            if v.arrancar(pc_ip, puerto or 69):
+                booted = True
         else:
             print("[!] no he visto U-Boot en 10 min; sigo en consola",
                   flush=True)
@@ -170,8 +195,18 @@ def main():
 
     threading.Thread(target=udp, daemon=True).start()
     print(f"[vivo] consola abierta; ordenes en {CMD}", flush=True)
+    # El log de arranque del stock contiene "grx500 #": no confundirlo con un
+    # U-Boot vivo.
+    v.buf = b""
     while time.time() < fin:
         v.leer(0.2)
+        if args.hammer and not booted:
+            v.s.write(b"\r")
+            if b"grx500 #" in v.buf[-4000:]:
+                print("[hammer] U-Boot cazado", flush=True)
+                v.buf = b""
+                if v.arrancar(pc_ip, puerto or 69):
+                    booted = True
         if not os.path.exists(CMD):
             continue
         try:
@@ -192,7 +227,8 @@ def main():
                 v.linea("")
             elif ln == "@boot":
                 if v.cazar_uboot(120):
-                    v.arrancar(pc_ip, puerto or 69)
+                    if v.arrancar(pc_ip, puerto or 69):
+                        booted = True
             else:
                 print(f"[cmd] {ln}", flush=True)
                 v.linea(ln)

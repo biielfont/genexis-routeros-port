@@ -202,32 +202,50 @@ def _login(s, rd, say, usuario="admin", ciego=None):
     # antes de que apareciera.  Se espera hasta 190 s.
     o = esperar([b"login:"], 190)
     say("[login] prompt: " + ("si" if b"login:" in o.lower() else "NO"))
-    for clave, et in (("ed500", "ed500"), ("", "vacia")):
+    # H74: se prueba primero la contrasena pedida por el usuario y luego la
+    # vacia.  El intento vacio de la tanda anterior ya fallo; no se vuelve a
+    # dar por bueno sin ver el prompt real.  Si abre, se fija ed500 en ESTA
+    # misma sesion de consola (el servicio user ya esta cargado).
+    for clave in ("ed500", ""):
+        etiqueta = clave if clave else "vacia"
+        # Tras un fallo el login vuelve a pedir usuario; se espera a que el
+        # prompt este listo antes de mandar admin otra vez.
+        if clave != "ed500":
+            esperar([b"login:"], 3)
         enviar(usuario + "\r")
         o = esperar([b"assword"], 10)
         if b"assword" not in o.lower():
-            say(f"[login] {et}: no pide contrasena")
-            break
+            say(f"[login] admin/{etiqueta}: no pide contrasena")
+            continue
         enviar(clave + "\r")
-        r = rd(60)
+        # H74: el prompt puede tardar; se espera hasta 30 s y se corta antes
+        # si el propio RouterOS ya dice que el login fallo.
+        r = b""
+        t = time.time()
+        while time.time() - t < 30:
+            r += rd(1)
+            low = r.lower()
+            if "] >" in r or b"\n> " in r or b"login failed" in low or b"mikrotik login" in low:
+                break
         txt = r.decode("utf-8", "replace")
-        say(f"[login] {et}: {txt.strip()[-160:]!r}")
-        if ciego and not ("] >" in txt or "\n> " in txt):
-            # H46: si no hay prompt, mandar un comando a ciegas.  Si
-            # responde, la sesion existe aunque el banner falle.
-            enviar(ciego + "\r")
-            r2 = rd(15)
-            say("[login] tras comando ciego: "
-                f"{r2.decode('utf-8', 'replace').strip()[-240:]!r}")
-        if "] >" in txt or "\n> " in txt:
-            say(f"[login] {et}: SESION ABIERTA")
-            for cmd in ("/system license print",
-                        "/system resource print",
-                        "/interface print"):
-                enviar(cmd + "\r")
-                print(f"--- {cmd} ---")
-                print(rd(12).decode("utf-8", "replace"))
-            return True
+        say(f"[login] admin/{etiqueta}: {txt.strip()[-200:]!r}")
+        if not ("] >" in txt or "\n> " in txt):
+            say(f"[login] admin/{etiqueta}: sin prompt")
+            continue
+        say(f"[login] admin/{etiqueta}: SESION ABIERTA")
+        for cmd in ('/user set admin password="ed500"',
+                    "/user print",
+                    "/ip service enable www",
+                    "/ip service print",
+                    "/ip address print",
+                    "/ip address add address=192.168.1.2/24 interface=lan1",
+                    "/ip address print",
+                    "/system resource print",
+                    "/interface print"):
+            enviar(cmd + "\r")
+            print(f"--- {cmd} ---")
+            print(rd(10).decode("utf-8", "replace"))
+        return True
     return False
 
 

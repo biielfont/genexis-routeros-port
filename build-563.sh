@@ -15,6 +15,13 @@ cd "$T" || exit 1
 # y reset del RCU visible en INTEL_MIPS
 python3 "$AQUI/parche_arranque.py" || exit 1
 
+# H69: el cable del ED500 esta en lan1 = port@5.  Se libera port@5 y net
+# crea ether1..3 en port@2/3/4.  Idempotente; se ejecuta antes de compilar.
+python3 "$AQUI/tools/dts-lan1.py" || {
+  echo "DTS FALLO: no se pudo aplicar el mapa H69 (port@5 libre)"
+  exit 1
+}
+
 # drivers y nodos propios del ED500 (LEDs SSO, RGB SK9822 y boton reset).
 # Es idempotente: se puede ejecutar en cada build sin duplicar nada.
 python3 "$AQUI/tools/ed500-hardware.py" "$T" || {
@@ -38,6 +45,22 @@ cp "$AQUI/ros/rootfs.squashfs" /opt/ros-port/initramfs/ros.squashfs || {
   exit 1
 }
 echo "initramfs: rootfs de RouterOS incluido"
+# H59: login lanza /nova/bin/parser al pedir la contrasena y el binario del
+# npk aborta en un assert (crea el singleton con 0x70 y exige 0xF3).  Se
+# extrae, se parchea y se deja en el initramfs; el init lo copia al overlay
+# antes de switch_root.  Ver tools/parser-fix.py.
+rm -rf /tmp/ros-parser-fix
+unsquashfs -q -d /tmp/ros-parser-fix "$AQUI/ros/rootfs.squashfs" nova/bin/parser >/dev/null 2>&1 || {
+  echo "parser-fix FALLO: no se pudo extraer nova/bin/parser"
+  exit 1
+}
+python3 "$AQUI/tools/parser-fix.py" /tmp/ros-parser-fix/nova/bin/parser \
+  /opt/ros-port/initramfs/parser.fix || {
+  echo "parser-fix FALLO: no se pudo parchear el parser"
+  exit 1
+}
+chmod 755 /opt/ros-port/initramfs/parser.fix || exit 1
+echo "initramfs: parser parcheado (singleton 0xF3, consola GUI)"
 # Identidad RouterBoot sintetica para el MTD de RAM: flash.ko lee de ahi
 # product ID, MAC y serial. Sin ella el MTD en 0xFF da hard_size=0xFFFFFFFF
 # y vmalloc falla antes de crear /dev/flash. No toca la NAND ni la licencia.
@@ -95,6 +118,13 @@ bash "$AQUI/tools/build-fwenv.sh" /opt/ros-port/initramfs || {
 }
 # kbuild no sigue los cambios dentro del directorio: forzar el cpio nuevo
 rm -f usr/initramfs_data.cpio usr/initramfs_data.cpio.gz usr/initramfs_data.o
+
+# H58: que el driver serie no pueda colgar el kernel en printk si el reloj
+# del puerto no esta listo al abrir /dev/console.
+python3 "$AQUI/tools/serie-guard.py" "$T/drivers/tty/serial/lantiq.c" || {
+  echo "serie-guard FALLO"
+  exit 1
+}
 
 scripts/config \
   --enable MULTIUSER \
@@ -154,6 +184,8 @@ scripts/config \
   --enable TMPFS \
   --enable FW_LOADER \
   --enable BINFMT_SCRIPT \
+  --enable MIPS_MIKROTIK \
+  --enable INTEL_MIPS \
   --enable RESET_CONTROLLER \
   --enable RESET_LANTIQ \
   --set-str EXTRA_FIRMWARE "lantiq/xrx500-phy-fw.bin" \
@@ -243,6 +275,10 @@ if ! make ARCH=mips CROSS_COMPILE=$CROSS olddefconfig > /opt/olddef.log 2>&1; th
   exit 1
 fi
 echo "olddefconfig=0"
+# H70: MIPS_MIKROTIK fija el ABI de net_device (476); RESET_LANTIQ no tiene
+# prompt sin COMPILE_TEST, asi que se fuerza despues de olddefconfig.
+# H70: usar la config exacta de H69 (ABI 476 + XRX500/DSA/serial/reset).
+cp .config.h69 .config
 
 # NET_CLS_ACT mete miniq_ingress/miniq_egress en struct net_device y desplaza
 # pcpu_refcnt de 672 a 680. Los modulos de RouterOS se compilaron con el
@@ -332,13 +368,29 @@ if ! "$T/scripts/dtc/dtc" -I dtb -O dts "$DTB" 2>/dev/null | grep -q "ubi.mtd=ub
   echo "DTB FALLO: no tiene ubi.mtd=ubi"
   exit 1
 fi
-for n in ether1 ether2 ether3 ether4; do
-  if ! "$T/scripts/dtc/dtc" -I dtb -O dts "$DTB" 2>/dev/null | grep -q "ros-name = \"$n\""; then
-    echo "DTB FALLO: falta ros-name $n (net no creara la interfaz)"
+# H69: el cable del ED500 esta en lan1 = port@5 (live.log: "lan1: Link is
+# Up").  Se libera port@5 para Linux sin ros-name y net crea ether1..3 en
+# port@2/3/4, para que net no se lleve el unico puerto de gestion.
+DTS_TXT=$("$T/scripts/dtc/dtc" -I dtb -O dts "$DTB" 2>/dev/null) || {
+  echo "DTB FALLO: dtc no pudo leer $DTB"
+  exit 1
+}
+for par in "2 ether1" "3 ether2" "4 ether3"; do
+  set -- $par
+  if ! printf '%s\n' "$DTS_TXT" | sed -n "/port@$1 {/,/};/p" | grep -q "ros-name = \"$2\""; then
+    echo "DTB FALLO: port@$1 no tiene ros-name $2"
     exit 1
   fi
 done
-echo "dtb: BCH-4 + BBT + ubi.mtd=ubi + ros-name ether1..4"
+if printf '%s\n' "$DTS_TXT" | grep -q 'ros-name = "ether4"'; then
+  echo "DTB FALLO: sigue habiendo ros-name ether4"
+  exit 1
+fi
+if printf '%s\n' "$DTS_TXT" | sed -n '/port@5 {/,/};/p' | grep -q 'ros-name'; then
+  echo "DTB FALLO: port@5 (LAN1, el cable) sigue con ros-name"
+  exit 1
+fi
+echo "dtb: BCH-4 + BBT + ubi.mtd=ubi + ether1..3 en port@2/3/4 + port@5 libre (LAN1)"
 
 ls -l vmlinux | awk '{print "vmlinux:", $5, "bytes"}'
 ENTRY=$(${CROSS}readelf -h vmlinux | awk '/Entry point/{print $4}')

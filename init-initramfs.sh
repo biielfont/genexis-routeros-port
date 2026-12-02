@@ -20,7 +20,7 @@ ROS_LOGINWRAP=0
 # only = shell ANTES de sysinit (el tty aun es del init, nadie lo ha tocado)
 # 1    = shell DESPUES de que RouterOS falle el login (up 170)
 # 0    = sin shell
-ROS_LIVESHELL=only
+ROS_LIVESHELL=0
 # Let sysinit start the real sstore with its normal arguments. /dev/jiffies
 # is backed before switch_root, so its mmap has valid storage.
 ROS_STARTSTORE=0
@@ -32,6 +32,10 @@ ROS_TICKWATCH=0
 ROS_AUTORUN=full
 ROS_REALLOGIN=0
 ROS_PANICDUMP=0
+# H69: flash.ko se deja DESACTIVADO por defecto. Cargarlo a mano antes de
+# sysinit puede bloquear el arranque (AGENTS 4.4) y el arranque actual
+# funciona sin /dev/flash. Para probarlo: ros.flashko=1 en bootargs.
+ROS_FLASHKO=0
 case " $(cat /proc/cmdline 2>/dev/null) " in
 	*" ros.shell=0 "*) ROS_SHELL=0 ;;
 	*" ros.shell=1 "*) ROS_SHELL=1 ;;
@@ -41,12 +45,17 @@ case " $(cat /proc/cmdline 2>/dev/null) " in
 	*" ros.startuser=0 "*) ROS_STARTUSER=0 ;;
 	*" ros.autorun=min "*) ROS_AUTORUN=min ;;
 	*" ros.liveshell=0 "*) ROS_LIVESHELL=0 ;;
+	*" ros.flashko=1 "*) ROS_FLASHKO=1 ;;
 esac
 
 mount -t proc     proc     /proc
 mount -t sysfs    sysfs    /sys
 mount -t devtmpfs devtmpfs /dev 2>/dev/null
 [ -c /dev/console ] || mknod /dev/console c 5 1 2>/dev/null
+# H69: el devtmpfs del initramfs no siempre crea los nodos loop. Sin
+# /dev/loop0, `losetup` falla y el squashfs no monta: el arranque cae al
+# initramfs y se queda sin parser ni login. El nodo es volatil.
+[ -e /dev/loop0 ] || mknod /dev/loop0 b 7 0 2>/dev/null || true
 
 # --- RouterOS: si el squashfs va en el initramfs, arrancarlo ---
 # El rootfs sale del npk oficial mipsbe (mismo 5.6.3 y mismo vermagic que
@@ -56,15 +65,68 @@ if [ -f /ros.squashfs ]; then
 	# RouterOS escribe en / y en /flash/rw (config, logs, ident). El squashfs
 	# es de solo lectura, asi que va debajo de un overlay con tmpfs encima.
 	mkdir -p /newroot
+	# H69: loop libre, no /dev/loop0 fijo. En un arranque real loop0
+	# suele estar libre, pero si otro montaje lo ocupa el squashfs no
+	# monta y el arranque cae al initramfs sin parser ni login.
+	LOOP=$(losetup -f 2>/dev/null)
 	if mount -t tmpfs tmpfs /newroot 2>/dev/null \
 	   && mkdir -p /newroot/rom /newroot/upper /newroot/work /newroot/merged \
-	   && losetup /dev/loop0 /ros.squashfs 2>/dev/null \
-	   && mount -t squashfs -o ro /dev/loop0 /newroot/rom 2>/dev/null \
+	   && [ -n "$LOOP" ] \
+	   && losetup "$LOOP" /ros.squashfs 2>/dev/null \
+	   && mount -t squashfs -o ro "$LOOP" /newroot/rom 2>/dev/null \
 	   && mount -t overlay overlay \
 		-o lowerdir=/newroot/rom,upperdir=/newroot/upper,workdir=/newroot/work \
 		/newroot/merged 2>/dev/null; then
-		echo "  overlay listo, arrancando /sbin/sysinit"
+		echo "  overlay listo en $LOOP, arrancando /sbin/sysinit"
 		R=/newroot/merged
+		# H69: /flash/rw tiene que existir ANTES del primer log
+		# (parserbind.log, linea ~109) y antes de montar /flash como tmpfs.
+		# En el rootfs /rw y /tmp son symlinks absolutos a /flash/rw y
+		# /rw/tmp; crear los destinos reales evita el "No such file or
+		# directory" que dejaba el arranque sin /tmp.
+		mkdir -p $R/flash $R/flash/rw $R/flash/rw/tmp $R/flash/rw/logs \
+			$R/flash/rw/store 2>/dev/null || true
+		# H69: el rootfs de RouterOS NO trae /bin/busybox. /bin/sh apunta a
+		# /pckg/option/bin/bash, que no existe en el rootfs base. Copiar el
+		# busybox estatico del initramfs ANTES de cualquier chroot: el bind
+		# del parser y flash.ko dependen de el. Sin esto el chroot falla al
+		# instante y el error quedaba oculto por >/dev/null 2>&1.
+		if cp /bin/busybox $R/bin/busybox 2>/dev/null; then
+			chmod 755 $R/bin/busybox 2>/dev/null || true
+			echo "  H69: busybox en $R/bin/busybox ($(wc -c < $R/bin/busybox 2>/dev/null) bytes)"
+		else
+			echo "  H69: AVISO, no se pudo copiar /bin/busybox al newroot"
+		fi
+		# El /bin/sh del rootfs apunta a un bash ausente; el CGI de
+		# diagnostico y telnetd necesitan un shell. busybox ash basta.
+		ln -sf busybox $R/bin/sh 2>/dev/null || true
+		# H62: el parser parcheado no puede arrancar en el "Starting
+		# services" de sysinit: espera a sermgr/sstore y bloquea el arranque
+		# (broken path, user espera /ram/storereg).  Se deja el parser
+		# original para que sysinit aborte rapido como en H55 y se monta el
+		# parche a los 60 s, cuando sstore/sermgr ya estan arriba y antes
+		# de que login lance su parser.
+		if [ -f /parser.fix ]; then
+			cp /parser.fix $R/parser.fix 2>/dev/null \
+				&& chmod 755 $R/parser.fix 2>/dev/null \
+				&& echo "  H69: parser parcheado copiado; bind a los 60 s (tras servicios, antes de login)"
+			# 60 s: sstore/sermgr ya estan arriba y login aun no ha pintado
+			# el prompt (~100 s). El chroot usa el busybox copiado arriba.
+			# H71: el redirect exterior NO puede apuntar a $R/flash/rw: ese
+			# directorio aun no existe aqui y el shell no abre el redirect,
+			# por lo que el subshell entero muere sin ejecutar el bind. Se
+			# redirige a /dev/null y el log se escribe dentro del chroot, con
+			# mkdir previo, cuando /flash/rw ya existe.
+			( chroot $R /bin/busybox sh -c '
+				/bin/busybox sleep 60
+				/bin/busybox mkdir -p /flash/rw
+				echo "H69 parser bind: up=$(/bin/busybox cat /proc/uptime)" >> /flash/rw/parserbind.log
+				/bin/busybox mount -o bind /parser.fix /nova/bin/parser
+				rc=$?
+				echo "H69 parser bind rc=$rc" >> /flash/rw/parserbind.log
+				exit $rc
+			' ) >/dev/null 2>&1 &
+		fi
 		# Contrasena inicial de admin. Se puede cambiar sin recompilar con
 		# ros.pass=... en los bootargs de U-Boot. El valor por defecto es
 		# el del laboratorio y queda documentado; no es un secreto.
@@ -75,14 +137,25 @@ if [ -f /ros.squashfs ]; then
 		mount -t proc   proc   $R/proc
 		mount -t sysfs  sysfs  $R/sys
 		mount -t devtmpfs devtmpfs $R/dev 2>/dev/null
-		mkdir -p $R/dev/pts $R/dev/shm $R/ram $R/rw $R/flash/rw $R/tmp
+		# H69: en el rootfs /rw es un symlink a /flash/rw y /tmp a
+		# /flash/rw/tmp. Si /flash no existe, mkdir -p $R/rw falla con
+		# "No such file or directory" y el init sigue sin /tmp: devlog y
+		# login no pueden crear sus sockets. Crear la cadena primero.
+		mkdir -p $R/flash $R/flash/rw $R/flash/rw/tmp $R/flash/rw/logs \
+			$R/flash/rw/store 2>/dev/null || true
+		# H69: /rw y /tmp del rootfs son symlinks ABSOLUTOS a /flash/rw y
+		# /rw/tmp. En el initramfs no existe /flash, asi que mkdir -p sobre
+		# el symlink falla. Se crean los destinos reales dentro del newroot.
+		# H69: devtmpfs no siempre monta (WSL/QEMU user-mode). El directorio
+		# $R/dev debe existir igualmente: jiffies, ttyLTQ0 y ptmx viven ahi.
+		mkdir -p $R/dev $R/dev/pts $R/dev/shm $R/ram $R/flash/rw $R/flash/rw/tmp
 		# ROSMode::save() abre /dev/jiffies en O_WRONLY y hace pwrite() de 88
 		# bytes; si el nodo no existe, save() falla y el loader lo registra
-		# como "ERROR: ROSMode::save failed". Un fichero normal en devtmpfs
-		# basta y es volatil: no toca NAND ni licencia.
-		: > $R/dev/jiffies 2>/dev/null || true
+		# como "ERROR: ROSMode::save failed". El enlace a /ram/jiffies se
+		# crea mas abajo, cuando /ram ya es tmpfs; aqui /ram aun no existe.
 		# No crear /dev/flash a mano. flash.ko lo registra con la
-		# identidad RouterBoot; se carga tras UBI, antes de sysinit.
+		# identidad RouterBoot; si se habilita (ros.flashko=1) se carga
+		# tras UBI, antes de sysinit. Por defecto queda desactivado.
 		mount -t devpts devpts $R/dev/pts 2>/dev/null
 		mount -t tmpfs  tmpfs  $R/ram 2>/dev/null
 		mount -t tmpfs  tmpfs  $R/tmp 2>/dev/null
@@ -201,6 +274,24 @@ if [ -f /ros.squashfs ]; then
 		# los destinos, no el enlace, o mkdir falla y set -e mata al init.
 		mkdir -p $R/ram/pckg/branding/rw $R/flash/pckg/branding/rw \
 			$R/flash/rw/tmp $R/flash/rw/logs $R/flash/rw/store 2>/dev/null || true
+		# H69b: login NO ejecuta /bin/sh. Tras autenticar hace
+		# chdir("/var/pckg") y execv("/pckg/option/bin/bash", argv)
+		# (login 0x41d2f8; cadenas 0x425ca8/0x425cb4). /pckg es un
+		# symlink a /ram/pckg y el rootfs base solo trae /bin/bash:
+		# sin esta copia la autenticacion termina pero la sesion no
+		# abre shell y el login vuelve al prompt. Debe ir DESPUES del
+		# tmpfs de /ram (linea ~129), o el montaje tapa la copia.
+		mkdir -p $R/ram/pckg/option/bin 2>/dev/null || true
+		# /bin/bash del rootfs es un symlink roto a /pckg/option/bin/bash:
+		# no hay bash real en el rootfs base. Se crea un lanzador que
+		# ejecuta el busybox estatico ya copiado en /bin/busybox.
+		if [ -x $R/bin/busybox ]; then
+			printf '#!/bin/busybox sh\nexec /bin/busybox sh "$@"\n' > $R/ram/pckg/option/bin/bash 2>/dev/null \
+				&& chmod 755 $R/ram/pckg/option/bin/bash 2>/dev/null \
+				&& echo "  H69b: /pckg/option/bin/bash -> busybox sh"
+		else
+			echo "  H69b: AVISO, falta /bin/busybox"
+		fi
 		# `user` recorre /flash/rw/pckg/<pkg>/skins con inotify al cargar
 		# (SkinMap::refresh). Si la ruta no existe, inotify_add_watch falla
 		# y el daemon aborta con "SCRIPT ERROR: interrupted": eso es lo que
@@ -273,18 +364,17 @@ AUTORUN
 		         $R/flash/pckg/branding/rw/autorun.scr; do
 			cp $R/flash/autorun.scr "$f" 2>/dev/null || true
 		done
-		# H52: sin scripts de arranque.  sysinit ejecuta el autorun por la
-		# sesion de consola con un timeout de 12 s; si el script hace E/S
-		# (`/user set`, `:delay`) el RPC caduca, imprime SCRIPT ERROR y deja
-		# el tty sin lector (por eso teclear no hace eco).  Sin autorun no
-		# hay nada que ejecutar; `admin` queda con la contrasena de fabrica
-		# (vacia) y se fija a mano en el primer login.
+		# H73: sin autorun.  Tanto /user set como /system scheduler add se
+		# ejecutan dentro del RPC de 12 s de sysinit, antes de que el
+		# servicio user/scheduler este listo, y caducan.  Sin autorun el
+		# arranque es limpio; la credencial se fija por telnet root 2323
+		# cuando user ya esta cargado (user.log: "user loaded").
 		rm -f $R/flash/autorun.scr $R/flash/rw/autorun.scr \
 		      $R/flash/rw/store/autorun.scr \
 		      $R/ram/pckg/branding/rw/autorun.scr \
 		      $R/pckg/branding/rw/autorun.scr \
 		      $R/flash/pckg/branding/rw/autorun.scr 2>/dev/null || true
-		echo "  autorun: eliminado (H52: sin scripts de arranque)"
+		echo "  autorun: eliminado (H73: credencial por telnet root)"
 		# postlog es el script de logging que sysinit busca en /flash;
 		# sin el, el motor de scripts da broken path.
 		: > $R/flash/postlog 2>/dev/null || true
@@ -346,14 +436,18 @@ AUTORUN
 				echo "  fallo: $(cat /tmp/rbcfg.err 2>/dev/null)"
 			fi
 		fi
-		# flash.ko lo carga sysinit despues de este punto; no forzarlo
-		# aqui para no bloquear el arranque antes de UBI/loader.
+		# H69: flash.ko NO se fuerza por defecto (ROS_FLASHKO=0): cargarlo
+		# antes de sysinit puede bloquear el arranque. Si se pide por
+		# bootarg, el chroot ya tiene busybox y el insmod es real.
 		echo "--- UBI ---"
 		ubi_attach_ed500
 		# Con UBI/mtdram listos, flash.ko puede registrar /dev/flash
 		# (misc 10:248) y sstore lo abre sin bloquearse.
-		if [ -f $R/lib/modules/5.6.3/misc/flash.ko ]; then
+		if [ "$ROS_FLASHKO" = 1 ] && [ -f $R/lib/modules/5.6.3/misc/flash.ko ]; then
+			echo "  H69: flash.ko solicitado (ros.flashko=1)"
 			chroot $R /bin/busybox insmod /lib/modules/5.6.3/misc/flash.ko 2>&1 | sed 's/^/  flash.ko: /'
+		else
+			echo "  H69: flash.ko DESACTIVADO (ROS_FLASHKO=0); no habra /dev/flash"
 		fi
 		ls -l /dev/ubi* 2>&1 | sed 's/^/  /'
 		for d in /sys/class/ubi/ubi0_*; do
@@ -477,6 +571,12 @@ AUTORUN
 		# depender de un shell en la consola. No toca NAND.
 		cp /bin/busybox $R/bin/busybox 2>/dev/null || true
 		chmod 755 $R/bin/busybox 2>/dev/null || true
+		# H74: el /bin/sh del rootfs apunta a un bash ausente.  El telnet
+		# root usa este wrapper, no /bin/sh.  En H73 el script solo tenia
+		# el shebang y terminaba al instante; ahora queda una shell -i
+		# interactiva sobre el pty de telnetd.
+		printf '#!/bin/busybox sh\nexec /bin/busybox sh -i\n' > $R/bin/rootshell 2>/dev/null || true
+		chmod 755 $R/bin/rootshell 2>/dev/null || true
 		cat > $R/bin/netup <<'NETUP'
 #!/bin/sh
 # Red de gestion de ultimo recurso. No toca la NAND ni la config de RouterOS.
@@ -521,22 +621,46 @@ while [ "$i" -lt 30 ]; do
 		exit 0
 	fi
 
-	# Sin bridge de RouterOS: bridge Linux volatil.
+	# Sin bridge de RouterOS: intentar br0; si el kernel no trae bridge
+	# (bridge2.ko no carga y br_init es stub), IP directa en el puerto con
+	# carrier. El cable del ED500 esta en lan1 (port@5, liberado en el DTS)
+	# y net ya no se lo lleva.
+	IF=""
 	if [ ! -d /sys/class/net/br0 ]; then
 		$B brctl addbr br0 2>/dev/null
-		for n in ether1 ether2 ether3 ether4 lan1 lan2 lan3 lan4; do
-			$B brctl addif br0 "$n" 2>/dev/null
-		done
-		$B ifconfig br0 up 2>/dev/null
-		log "br0 creado con ether1..4/lan1..4"
+		if [ -d /sys/class/net/br0 ]; then
+			for n in ether1 ether2 ether3 ether4 lan1 lan2 lan3 lan4; do
+				$B brctl addif br0 "$n" 2>/dev/null
+			done
+			$B ifconfig br0 up 2>/dev/null
+			IF=br0
+			log "br0 creado con ether1..4/lan1..4"
+		else
+			for n in lan1 ether1 lan2 ether2 lan3 ether3 lan4 ether4; do
+				[ -d /sys/class/net/$n ] || continue
+				[ "$($B cat /sys/class/net/$n/carrier 2>/dev/null)" = 1 ] || continue
+				IF=$n
+				break
+			done
+			[ -n "$IF" ] || IF=lan1
+			log "br0 no se pudo crear; IP directa en $IF (sin bridge)"
+		fi
 	fi
+	[ -n "$IF" ] || IF=br0
 
-	IF=br0
-	if [ -n "$VLAN" ]; then
+	if [ -n "$VLAN" ] && [ "$IF" = br0 ]; then
 		$B vconfig add br0 "$VLAN" 2>/dev/null
 		IF="br0.$VLAN"
 	fi
-	$B ifconfig "$IF" "$IP" netmask "$MASK" up 2>/dev/null
+	# H72: si br0 no acepta la IP (bridge2.ko roto), ponerla directamente
+	# en lan1.  El cable de gestion esta en lan1 (port@5) y asi www/httpd
+	# son alcanzables aunque el bridge Linux no funcione.
+	if $B ifconfig "$IF" "$IP" netmask "$MASK" up 2>/dev/null; then
+		log "IP $IP/$MASK en $IF"
+	else
+		$B ifconfig lan1 "$IP" netmask "$MASK" up 2>/dev/null \
+			&& { IF=lan1; log "IP directa en lan1 (br0 sin IP)"; }
+	fi
 
 	# Diagnostico HTTP de ultimo recurso: sirve /flash/rw (logs de sysinit,
 	# sermgr, www, loader.trace). No sustituye a www; solo permite leer los
@@ -545,6 +669,13 @@ while [ "$i" -lt 30 ]; do
 		: > /flash/rw/httpd.started 2>/dev/null || true
 		$B httpd -p 8080 -h /flash/rw 2>/dev/null \
 			&& log "httpd diag en 8080 (/flash/rw)"
+	fi
+
+	# Telnet de recuperacion (root, sin password) en 2323. /bin/sh es el
+	# busybox copiado arriba; el del rootfs apunta a un bash ausente.
+	if ! $B pidof telnetd >/dev/null 2>&1; then
+		$B telnetd -l /bin/rootshell -p 2323 >>/flash/rw/telnetd.log 2>&1 \
+			&& log "telnetd en 2323 (root, busybox sh)"
 	fi
 
 	# DHCP solo en el fallback Linux; si RouterOS manda, no se arranca.
@@ -968,13 +1099,27 @@ L=/dev/ttyLTQ0
 # Esperar a que RouterOS arranque y falle su login.  A esa altura no queda
 # ningun lector del tty (login murio por el timeout de sysinit).
 $B sleep 170
-$B setsid $B sh /bin/netdiag >/dev/null 2>&1 &
-# tty en raw sin flow control y sin TCSADRAIN: busybox stty se queda
-# esperando a que drene una salida bloqueada y el shell nunca arranca.
-$B ttyset $L 2>/dev/null
 for p in $($B pidof login) $($B pidof mepty); do
     kill -9 "$p" 2>/dev/null
 done
+# Volcado automatico: lo importante es lanzar parser aqui mismo y ver su
+# salida y su codigo de salida, mas el segfault en dmesg.  No se toca el
+# termios: con PuTTY (RTS alto) la consola funciona tal cual.
+{
+  echo
+  echo "=== H56 diagnostico parser up=$($B cat /proc/uptime | $B cut -d' ' -f1) ==="
+  echo "--- ps ---"; $B ps
+  echo "--- /ram ---"; $B ls -l /ram
+  echo "--- consola (unix) ---"; $B grep -E "conssock|novasock|xcon" /proc/net/unix
+  echo "--- /dev consola ---"; $B ls -l /dev/ptmx /dev/pts /dev/xcon* 2>&1
+  echo "--- misc ---"; $B cat /proc/misc
+  echo "--- parser en primer plano (5 s) ---"
+  $B timeout 5 /nova/bin/parser
+  echo "parser rc=$?"
+  echo "--- ps parser/login ---"; $B ps | $B grep -E "parser|login"
+  echo "--- dmesg (30 lineas) ---"; $B dmesg | $B tail -n 30
+  echo "=== fin del diagnostico; shell root ==="
+} > $L 2>&1
 # Si sysinit relanza login/mepty, se quedarian el tty y partirian las
 # pulsaciones con el shell.  Se matan mientras viva este shell; parser no
 # se toca para poder probarlo a mano.
@@ -985,6 +1130,20 @@ done
 exec $B sh -i <$L >$L 2>&1
 LIVE
 				chmod 755 $R/bin/liveshell 2>/dev/null || true
+				# H58: red y telnetd ANTES del shell pre-sysinit.  Asi hay via
+				# de acceso por red aunque la consola serie se quede muda.
+				$B brctl addbr br0 2>/dev/null
+				for n in lan1 lan2 lan3 lan4; do
+					$B ifconfig $n up 2>/dev/null
+					$B brctl addif br0 $n 2>/dev/null
+				done
+				$B ifconfig br0 192.168.1.2 netmask 255.255.255.0 up 2>/dev/null
+				[ -x "$R/bin/busybox" ] && ln -sf busybox "$R/bin/sh" 2>/dev/null
+				( while : ; do
+					chroot "$R" /bin/busybox telnetd -l /bin/sh -p 23 \
+						>"$R/flash/rw/telnetd.log" 2>&1
+					$B sleep 5
+				  done ) >/dev/null 2>&1 &
 				if [ "$ROS_LIVESHELL" = only ]; then
 					chroot $R /bin/busybox setsid /bin/busybox sh /bin/netdiag >/dev/null 2>&1 &
 					# Shell ANTES de sysinit: el tty es todavia del init y nadie
@@ -992,7 +1151,7 @@ LIVE
 					echo
 					echo "=== H54: shell previo a sysinit (el tty es del init) ==="
 					echo "=== nreset = reinicia por RCU; exit = seguir con sysinit ==="
-					chroot $R /bin/busybox sh -i </dev/console >/dev/console 2>&1
+					$B timeout 60 chroot $R /bin/busybox sh -i </dev/console >/dev/console 2>&1
 					echo "  H54: shell terminado, sigue el arranque normal"
 				else
 					( chroot $R /bin/busybox setsid /bin/busybox sh /bin/liveshell ) >/dev/null 2>&1 &
@@ -1007,22 +1166,7 @@ LIVE
 			# para entonces br0 se queda sin miembros (ver AGENTS.md 4.2).
 			# Ademas se levanta un telnetd: una shell root por red permite
 			# depurar el login de RouterOS en vivo en vez de a ciegas.
-			$B brctl addbr br0 2>/dev/null
-			for n in lan1 lan2 lan3 lan4; do
-				$B ifconfig $n up 2>/dev/null
-				$B brctl addif br0 $n 2>/dev/null
-			done
-			$B ifconfig br0 192.168.1.2 netmask 255.255.255.0 up 2>/dev/null
-			# H47a: el telnetd tiene que vivir DENTRO de $R.  sysinit hace
-			# switch_root y borra el initramfs; si el telnetd se queda en el
-			# root viejo, su /bin/sh desaparece y no puede servir sesiones.
-			[ -x "$R/bin/busybox" ] && ln -sf busybox "$R/bin/sh" 2>/dev/null
-			( while : ; do
-				chroot "$R" /bin/busybox telnetd -l /bin/sh -p 23 \
-					>/flash/rw/telnetd.log 2>&1
-				echo "  H47a: telnetd salio rc=$?"
-				$B sleep 5
-			  done ) >/dev/null 2>&1 &
+			# H58: br0 y telnetd ya se levantaron antes del shell pre-sysinit.
 			$B sleep 2
 			echo "  H47: ifconfig br0 = $($B ifconfig br0 2>&1 | tr '\n' ' ')"
 			echo "  H47: brif = $($B ls /sys/class/net/br0/brif 2>&1 | tr '\n' ' ')"
@@ -1065,7 +1209,6 @@ LIVE
 B=/bin/busybox
 L=/dev/ttyS0
 volcado() {
-  $B stty -F $L -crtscts -ixon -ixoff 2>/dev/null
   { echo; echo "### $1 up=$($B cat /proc/uptime | $B cut -d' ' -f1)"
     echo "--- ps ---"; $B ps
     echo "--- sockets ---"; $B grep -E "conssock|novasock" /proc/net/unix
@@ -1077,7 +1220,6 @@ $B sleep 75
 volcado P1
 $B sleep 10
 volcado P2
-$B stty -F $L -crtscts -ixon -ixoff 2>/dev/null
 { echo; echo "### P3 arrancando parser a mano"; } > $L 2>&1
 /nova/bin/parser </dev/ttyLTQ0 >$L 2>&1 &
 $B sleep 6
@@ -1087,8 +1229,12 @@ volcado P5
 
 SPY
 			chmod 755 $R/bin/spy 2>/dev/null || true
-			( chroot $R /bin/busybox sh /bin/spy ) >/dev/null 2>&1 &
-			echo "  H51: espia probado (ps/unix/ram/catlog) + parser a mano a up=85"
+			# H63: el espia escribe en el mismo tty a up=102 y tapa el
+			# login/prompt.  Solo se arranca en modo depuracion (only).
+			if [ "$ROS_LIVESHELL" = only ]; then
+				( chroot $R /bin/busybox sh /bin/spy ) >/dev/null 2>&1 &
+				echo "  H51: espia probado (ps/unix/ram/catlog) + parser a mano a up=85"
+			fi
 			echo "  lanzando /sbin/sysinit (switch_root)"
 			# sysinit y el login que cuelga de el tienen que recibir la
 			# consola como stdin/stdout/stderr. Si heredan un fd que no es
