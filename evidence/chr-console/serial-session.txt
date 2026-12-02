@@ -39,22 +39,12 @@ Password:
 
 Press F1 for help
 
-2026-12-02 16:39:22 system,error,critical router was rebooted without proper shut
-down
-2026-12-02 16:40:36 system,error,critical login failure for user  from 10.0.2.2 v
-ia telnet
-2026-12-02 16:41:14 system,error,critical login failure for user /system/resource
-/print from 10.0.2.2 via telnet
-2026-12-02 16:46:06 system,error,critical router was rebooted without proper shut
-down
-2026-12-02 16:48:55 system,error,critical router was rebooted without proper shut
-down
 [admin@MikroTik] >                                                             [admin@MikroTik] > /system/resource/print[admin@MikroTik] > /system/resource/print
-                   uptime: 1m19s                                  
+                   uptime: 6m16s                                  
                   version: 7.17 (stable)                          
                build-time: 2025-01-16 08:19:28                    
          factory-software: 7.1                                    
-              free-memory: 306.7MiB                               
+              free-memory: 305.9MiB                               
              total-memory: 512.0MiB                               
                       cpu: Intel(R)                               
                 cpu-count: 2                                      
@@ -62,8 +52,8 @@ down
                  cpu-load: 0%                                     
            free-hdd-space: 70.8MiB                                
           total-hdd-space: 89.2MiB                                
-  write-sect-since-reboot: 328                                    
-         write-sect-total: 328                                    
+  write-sect-since-reboot: 688                                    
+         write-sect-total: 688                                    
         architecture-name: x86_64                                 
                board-name: CHR QEMU Standard PC (Q35 + ICH9, 2009)
                  platform: MikroTik                               

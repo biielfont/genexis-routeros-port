@@ -865,5 +865,8 @@ dos ficheros contienen la contraseña en claro; se destrackearon en el commit de
   propio script): WebFig 200/200/401/200, serie y telnet con `Login: admin` y
   las tres salidas, SSH con `SSH-2.0-ROSSSH` y las tres salidas, todo de la
   misma ejecucion. SSH probado con paramiko 5.1.0 (antes solo estaba
-  reenviado). Commit `549646b`; la regeneracion de esta verificacion va en el
-  commit siguiente.
+  reenviado). Commit de la verificacion: `d2ec369`. Auditoria posterior: se
+  recapturo la transcripcion serie (el primer login tras el arranque reprodujo
+  el backlog de log de RouterOS; ya no aparece) y se envio el usuario caracter
+  a caracter para que el eco salga `admin` completo; README ajustado a lo
+  realmente capturado. Commit de auditoria en `main`.

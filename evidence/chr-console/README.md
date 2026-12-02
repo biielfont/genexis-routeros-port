@@ -29,11 +29,13 @@ python3 tools/chr_cli.py serial evidence/chr-console/serial-session.txt
 ```
 
 Transcripcion real (`serial-session.txt`): arranque con `MikroTik 7.17
-(stable)`, `MikroTik Login:`, `Password:`, pregunta de licencia `[Y/n]` y
-prompt `[admin@MikroTik] >`; despues la salida de `/system/resource/print`,
+(stable)`, `MikroTik Login: admin`, `Password:` y prompt
+`[admin@MikroTik] >`; despues la salida de `/system/resource/print`,
 `/ip/address/print` (10.0.2.15/24 en ether1) y `/system/identity/print`
 (`name: MikroTik`). Si la consola ya estaba logueada de una prueba anterior, el
-cliente envia `/quit` primero para capturar el login de esta sesion.
+cliente envia `/quit` primero para capturar el login de esta sesion; la captura
+de evidencia se hace con la consola ya en `Login:` para que empiece por el
+banner.
 
 ## Consola remota por red (telnet)
 

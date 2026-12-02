@@ -106,7 +106,11 @@ def login(session, first_press=False):
         buf = session.read_until([b"ogin:", b"assword:"], 10)
     for _ in range(2):
         if b"ogin:" in buf:
-            session.send((USER + "\r").encode())
+            # Caracter a caracter: el eco del ultimo byte se pierde si se
+            # escribe el usuario y el Enter en el mismo envio.
+            for ch in USER + "\r":
+                session.send(ch.encode())
+                time.sleep(0.06)
             buf = session.read_until([b"assword:", b"ogin:"], 10)
         if b"assword:" in buf:
             session.send((PASS + "\r").encode())
