@@ -38,11 +38,11 @@ Password:
 Press F1 for help
 
 [admin@MikroTik] >                                                             [admin@MikroTik] > /system/resource/print[admin@MikroTik] > /system/resource/print
-                   uptime: 1m27s                                  
+                   uptime: 1m37s                                  
                   version: 7.17 (stable)                          
                build-time: 2025-01-16 08:19:28                    
          factory-software: 7.1                                    
-              free-memory: 307.3MiB                               
+              free-memory: 306.6MiB                               
              total-memory: 512.0MiB                               
                       cpu: Intel(R)                               
                 cpu-count: 2                                      
@@ -50,8 +50,8 @@ Press F1 for help
                  cpu-load: 0%                                     
            free-hdd-space: 70.8MiB                                
           total-hdd-space: 89.2MiB                                
-  write-sect-since-reboot: 336                                    
-         write-sect-total: 336                                    
+  write-sect-since-reboot: 328                                    
+         write-sect-total: 328                                    
         architecture-name: x86_64                                 
                board-name: CHR QEMU Standard PC (Q35 + ICH9, 2009)
                  platform: MikroTik                               

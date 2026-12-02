@@ -10,7 +10,7 @@ primer login de WebFig y persiste en el disco de la CHR).
 tools/run_chr_webfig.sh
 ```
 
-Levanta la CHR con las dos vías activas:
+Levanta la CHR con las tres vías activas a la vez:
 
 | Via | Direccion |
 |---|---|
@@ -45,14 +45,21 @@ Mismo login (`Login: admin`, `Password:`) y mismos tres comandos con salida
 real (`telnet-session.txt`). El cliente responde a la negociacion telnet
 (IAC) y descarta sus bytes de la transcripcion final.
 
-SSH queda reenviado en `127.0.0.1:1822` (servicio `ssh` activo, verificado en
-`/rest/ip/service`); el entorno no trae cliente SSH con password no
-interactivo, por eso la evidencia de CLI remota se toma por telnet, que es una
-de las vias pedidas.
+## SSH (login con contrasena, probado)
+
+```
+python3 -m pip install paramiko   # solo para el modo ssh
+python3 tools/chr_cli.py ssh evidence/chr-console/ssh-session.txt
+```
+
+`ssh-session.txt` es la salida real de esta ejecucion: el servidor se anuncia
+como `SSH-2.0-ROSSSH`, autentica `admin`/`ed500` en el puerto reenviado 1822 y
+devuelve la salida de los tres comandos. Paramiko 5.1.0, sin claves ni agente
+(`look_for_keys=False`, `allow_agent=False`).
 
 ## WebFig (misma instancia)
 
-`webfig-http.txt` recoge las respuestas reales por HTTP:
+`webfig-http.txt` recoge las respuestas reales por HTTP de esta ejecucion:
 
 - `GET /` -> `200 OK`, HTML de login de WebFig;
 - `GET /webfig/` -> `200 OK`, SPA de WebFig;

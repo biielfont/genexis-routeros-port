@@ -4,6 +4,7 @@
 Uso:
   chr_cli.py serial <transcripcion.txt> [comandos...]
   chr_cli.py telnet <transcripcion.txt> [comandos...]
+  chr_cli.py ssh    <transcripcion.txt> [comandos...]   (requiere paramiko)
 
 Sin comandos usa /system/resource/print, /ip/address/print y
 /system/identity/print. La transcripcion es la salida real, con las
@@ -120,6 +121,41 @@ def login(session, first_press=False):
     raise SystemExit("login fallido: " + clean(buf)[-200:])
 
 
+def ssh_run(commands):
+    """Login SSH con contrasena (paramiko) y ejecucion real de comandos."""
+    import paramiko
+
+    c = paramiko.SSHClient()
+    c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    c.connect(
+        "127.0.0.1",
+        port=1822,
+        username=USER,
+        password=PASS,
+        look_for_keys=False,
+        allow_agent=False,
+        timeout=15,
+        banner_timeout=15,
+        auth_timeout=15,
+    )
+    parts = [
+        "# SSH %s@127.0.0.1:1822 (%s)"
+        % (USER, c.get_transport().remote_version),
+        "",
+    ]
+    for cmd in commands:
+        _, stdout, stderr = c.exec_command(cmd, timeout=20)
+        out = stdout.read().decode("utf-8", "replace").replace("\r", "")
+        err = stderr.read().decode("utf-8", "replace").replace("\r", "")
+        parts.append("$ " + cmd)
+        parts.append(out.rstrip())
+        if err.strip():
+            parts.append("[stderr] " + err.rstrip())
+        parts.append("")
+    c.close()
+    return "\n".join(parts)
+
+
 def run(session, commands):
     out = session.read_until([b"] >"], 5)
     for cmd in commands:
@@ -168,6 +204,13 @@ def main():
         "/ip/address/print",
         "/system/identity/print",
     ]
+    if mode == "ssh":
+        text = ssh_run(commands)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(text)
+        return 0
+
     if mode == "serial":
         s = socket.socket(socket.AF_UNIX)
         s.settimeout(5)

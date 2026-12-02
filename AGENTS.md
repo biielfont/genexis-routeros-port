@@ -855,11 +855,15 @@ dos ficheros contienen la contraseña en claro; se destrackearon en el commit de
   `tools/run_chr_webfig.sh`.
 - **2026-12-02 (consola real en la CHR):** el mismo lanzador expone ahora la
   UART en `/opt/ros-port/chr-serial.sock` y reenvia SSH (1822) y telnet
-  (1823). `tools/chr_cli.py serial|telnet` hace login real `admin`/`ed500`
+  (1823). `tools/chr_cli.py serial|telnet|ssh` hace login real `admin`/`ed500`
   (la serie pulsa Enter y, si ya habia sesion, envia `/quit`; el telnet
-  responde a la negociacion IAC) y ejecuta `/system/resource/print`,
-  `/ip/address/print` y `/system/identity/print`. Transcripciones en
-  `evidence/chr-console/` (`serial-session.txt`, `telnet-session.txt`) con
-  `webfig-http.txt` (200/200/401/200). Verificado tras relanzar con el propio
-  script: `GET /` 200, telnet `name: MikroTik` y los tres comandos en ambas
-  consolas.
+  responde a la negociacion IAC; el ssh usa paramiko con contrasena) y ejecuta
+  `/system/resource/print`, `/ip/address/print` y `/system/identity/print`.
+  Transcripciones en `evidence/chr-console/` (`serial-session.txt`,
+  `telnet-session.txt`, `ssh-session.txt`) con `webfig-http.txt`
+  (200/200/401/200). Reproducido desde cero (CHR parada y relanzada con el
+  propio script): WebFig 200/200/401/200, serie y telnet con `Login: admin` y
+  las tres salidas, SSH con `SSH-2.0-ROSSSH` y las tres salidas, todo de la
+  misma ejecucion. SSH probado con paramiko 5.1.0 (antes solo estaba
+  reenviado). Commit `549646b`; la regeneracion de esta verificacion va en el
+  commit siguiente.

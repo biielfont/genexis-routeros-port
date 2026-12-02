@@ -1,0 +1,29 @@
+# SSH admin@127.0.0.1:1822 (SSH-2.0-ROSSSH)
+
+$ /system/resource/print
+                   uptime: 1m38s                                  
+                  version: 7.17 (stable)                          
+               build-time: 2025-01-16 08:19:28                    
+         factory-software: 7.1                                    
+              free-memory: 306.5MiB                               
+             total-memory: 512.0MiB                               
+                      cpu: Intel(R)                               
+                cpu-count: 2                                      
+            cpu-frequency: 3199MHz                                
+                 cpu-load: 2%                                     
+           free-hdd-space: 70.8MiB                                
+          total-hdd-space: 89.2MiB                                
+  write-sect-since-reboot: 360                                    
+         write-sect-total: 360                                    
+        architecture-name: x86_64                                 
+               board-name: CHR QEMU Standard PC (Q35 + ICH9, 2009)
+                 platform: MikroTik
+
+$ /ip/address/print
+Flags: D - DYNAMIC
+Columns: ADDRESS, NETWORK, INTERFACE
+#   ADDRESS       NETWORK   INTERFACE
+0 D 10.0.2.15/24  10.0.2.0  ether1
+
+$ /system/identity/print
+  name: MikroTik
