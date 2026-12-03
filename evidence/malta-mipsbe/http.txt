@@ -1,0 +1,13 @@
+# RouterOS mipsbe en QEMU Malta (shim H75) — 2026-12-03
+# hostfwd: 18080 -> invitado 192.168.1.2:80
+
+$ curl -s -o /tmp/webfig.html -w "webfig=%{http_code} bytes=%{size_download}\n" http://127.0.0.1:18080/webfig/
+webfig=200 bytes=21902
+
+$ curl -s -o /dev/null -w "root=%{http_code}\n" http://127.0.0.1:18080/
+root=200
+
+# El HTML servido es la pagina de WebFig (evidence/malta-mipsbe/webfig-index.html).
+# El login NO se completa en mipsbe: REST /rest devuelve 401 y la consola
+# responde "Login failed, incorrect username or password" con admin/ed500,
+# admin vacio y el store limpio de la CHR. Detalle en README.md.

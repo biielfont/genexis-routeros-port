@@ -870,3 +870,21 @@ dos ficheros contienen la contraseña en claro; se destrackearon en el commit de
   el backlog de log de RouterOS; ya no aparece) y se envio el usuario caracter
   a caracter para que el eco salga `admin` completo; README ajustado a lo
   realmente capturado. Commit de auditoria en `main`.
+- **2026-12-03 (mipsbe en QEMU Malta, WebFig 200 sin login):** el rootfs
+  **mipsbe** de RouterOS 7.17 arranca en Malta con `shim-h75.cpio.gz`:
+  `board name = PureED500`, servicios `www`/`user`/`sstore`/`parser` arriba,
+  consola con `MikroTik Login:` y **WebFig HTTP 200** en `/` y `/webfig/`
+  (21.902 B; `evidence/malta-mipsbe/`). El login sigue bloqueado: RouterOS 7
+  crea `admin` con contrasena **aleatoria** de `/dev/urandom` (cadenas
+  `system default user`, `%x` en `/nova/bin/user`), y el store importado de la
+  CHR no es portable a mipsbe (`sstore` lo reescribe como `cfg.0001` de
+  8.129 B pero `user` no lo acepta; REST 401). Causa raiz encontrada y
+  corregida: en `sh` un unico `case` ejecuta solo la **primera** rama, asi que
+  `ros.zerorand=1`/`ros.parserfix=0` impedian aplicar `ros.reallogin=1` y
+  `ros.reset=1`; ahora se recorre cada argumento (H82) y `H81` deja la cmdline
+  en el log. Con eso el reset si se dispara (`Resetting system configuration`),
+  pero tras el reset `sysinit` se queda en `SETUP timeout to:1000` sin prompt ni
+  red, y no llega a correr `/rw/defconf-custom` (H80). Parches idempotentes en
+  `tools/patch_h78..h82_*.py`; sondas `malta_login_probe.py`,
+  `malta_root_shell.py`, `malta_webfig_probe.sh`. Siguiente via: store real del
+  ED500 (volcado de `/rw`) o resolver el cuelgue post-reset.
